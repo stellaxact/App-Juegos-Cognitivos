@@ -1,0 +1,7 @@
+name: numina_ajedrez
+description: Motor de ajedrez y reglas FIDE compartido entre la app Flutter y el servidor autoritativo.
+publish_to: none
+version: 0.1.0+1
+
+environment:
+  sdk: ">=3.3.0 <4.0.0"

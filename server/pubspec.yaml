@@ -1,0 +1,16 @@
+name: numina_servidor
+description: Servidor autoritativo de Númina (cuentas anónimas, Top mundial y 1 vs 1 online).
+publish_to: none
+version: 0.1.0+1
+
+environment:
+  sdk: ">=3.3.0 <4.0.0"
+
+dependencies:
+  shelf: ^1.4.0
+  shelf_web_socket: ^3.0.0
+  numina_ajedrez:
+    path: ../shared
+
+dev_dependencies:
+  test: ^1.25.0

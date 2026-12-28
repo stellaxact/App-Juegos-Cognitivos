@@ -1,0 +1,21 @@
+analyzer:
+  language:
+    strict-casts: true
+    strict-inference: true
+    strict-raw-types: true
+  errors:
+    unused_import: error
+    unused_element: warning
+    invalid_assignment: error
+    missing_required_param: error
+    avoid_print: info
+linter:
+  rules:
+    prefer_const_constructors: info
+    prefer_final_fields: info
+    unnecessary_this: info
+    curly_braces_in_flow_control_structures: info
+    avoid_empty_else: info
+    no_duplicate_case_values: info
+    prefer_single_quotes: info
+    unnecessary_string_interpolations: info
