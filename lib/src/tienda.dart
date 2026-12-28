@@ -284,7 +284,6 @@ class _TiendaEstado extends State<Tienda> {
 
   Widget _bannerAnuncio() {
     final vistos = anunciosVistosHoy;
-    final tope = limiteAnunciosHoy;
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
@@ -307,7 +306,7 @@ class _TiendaEstado extends State<Tienda> {
                         color: Colors.black,
                         fontSize: 18,
                         fontWeight: FontWeight.w800)),
-                Text('+$premioAnuncio 🪙 por anuncio · Hoy $vistos de $tope',
+                Text('+$premioAnuncio 🪙 por anuncio · Hoy $vistos · sin límite',
                     style: const TextStyle(
                         color: Colors.black, fontWeight: FontWeight.w700)),
               ],
@@ -318,7 +317,7 @@ class _TiendaEstado extends State<Tienda> {
         ClipRRect(
           borderRadius: BorderRadius.circular(6),
           child: LinearProgressIndicator(
-            value: (vistos / tope).clamp(0.0, 1.0),
+            value: 1,
             minHeight: 7,
             backgroundColor: Colors.black12,
             valueColor: const AlwaysStoppedAnimation(Colors.black87),
@@ -328,7 +327,7 @@ class _TiendaEstado extends State<Tienda> {
         Boton(
           puedeVerAnuncio
               ? 'Ver anuncio · +$premioAnuncio 🪙'
-              : 'Límite diario alcanzado',
+              : 'Anuncio no disponible',
           () async {
             if (await verAnuncioRecompensado(context)) {
               ScaffoldMessenger.of(context).showSnackBar(

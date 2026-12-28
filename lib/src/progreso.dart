@@ -239,18 +239,15 @@ class Progreso extends ChangeNotifier {
   int get anunciosHoy =>
       _p?.getInt('diaAnuncio') == _hoy ? (_p?.getInt('anunciosHoy') ?? 0) : 0;
 
-  bool get puedeVerAnuncio =>
-      anunciosHoy < adMaximaDiaria && ganadoHoy < topeDiario;
+  /// Sin límite diario de anuncios.
+  bool get puedeVerAnuncio => true;
 
-  /// Recompensa por ver un anuncio recompensado, dentro del tope diario.
+  /// Los anuncios no cuentan para el tope diario de las partidas.
   Future<int> reclamarAnuncio([String motivo = 'Anuncio recompensado']) async {
-    if (!puedeVerAnuncio) return 0;
-    final ganadas = await ganarMonedas(adPremio, motivo, false);
-    if (ganadas == 0) return 0;
-    await _p?.setInt('diaAnuncio', _hoy);
     await _p?.setInt('anunciosHoy', anunciosHoy + 1);
-    notifyListeners();
-    return ganadas;
+    await _p?.setInt('diaAnuncio', _hoy);
+    await _asentar(adPremio, motivo, sincronizar: false);
+    return adPremio;
   }
 
   int get ganadoHoy =>

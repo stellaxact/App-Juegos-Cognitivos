@@ -75,7 +75,8 @@ void main() {
     expect(await progreso.ganarMonedas(40), 40);
     expect(await progreso.ganarMonedas(30), Progreso.topeDiario - 40);
     expect(progreso.monedas, Progreso.topeDiario);
-    expect(await progreso.reclamarAnuncio(), 0); // tope diario alcanzado
+    // Los anuncios no tienen límite ni dependen del tope de las partidas.
+    expect(await progreso.reclamarAnuncio(), Progreso.adPremio);
 
     SharedPreferences.setMockInitialValues({'monedas': 8});
     await progreso.cargar();

@@ -601,6 +601,21 @@ class _InicioEstado extends State<Inicio> {
     return ListView(
       padding: const EdgeInsets.all(20),
       children: [
+        SizedBox(
+          height: 72,
+          child: FilledButton.icon(
+            style: FilledButton.styleFrom(
+                backgroundColor: TemaApp.oro,
+                foregroundColor: Colors.black),
+            onPressed: () => Navigator.push(context,
+                MaterialPageRoute<void>(builder: (_) => const GanarMonedas())),
+            icon: const Icon(Icons.ondemand_video_rounded, size: 34),
+            label: const Text('Gana monedas viendo anuncios',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800)),
+          ),
+        ),
+        const SizedBox(height: 16),
         _hero(),
         const SizedBox(height: 20),
         LayoutBuilder(
@@ -624,14 +639,6 @@ class _InicioEstado extends State<Inicio> {
             );
           },
         ),
-        const SizedBox(height: 14),
-        Boton('Gana monedas · anuncios recompensados',
-            () => Navigator.push(context,
-                MaterialPageRoute<void>(builder: (_) => const GanarMonedas())),
-            icono: Icons.ad_units_rounded,
-            color: TemaApp.oro,
-            estilo: EstiloBoton.contorno,
-            expandido: true),
         const SizedBox(height: 26),
         TituloSeccion('Elige tu juego', accion: 'Ver todos',
             onAccion: () => _elegir(1)),

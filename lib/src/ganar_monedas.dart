@@ -21,7 +21,6 @@ class _GanarMonedasEstado extends State<GanarMonedas> {
         listenable: progreso,
         builder: (context, _) {
           final vistos = anunciosVistosHoy;
-          final tope = limiteAnunciosHoy;
           final premio = premioAnuncio;
           final puede = puedeVerAnuncio;
 
@@ -59,7 +58,7 @@ class _GanarMonedasEstado extends State<GanarMonedas> {
                     const SizedBox(height: 10),
                     Text(
                       'Ve un anuncio recompensado para ganar +$premio 🪙.\n'
-                      'Hoy has visto $vistos de $tope anuncios disponibles.',
+                      'Hoy has visto $vistos anuncios. No hay límite diario.',
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: 14,
@@ -88,7 +87,7 @@ class _GanarMonedasEstado extends State<GanarMonedas> {
                         label: Text(
                           puede
                               ? 'Ver anuncio (+ $premio 🪙)'
-                              : 'Límite diario alcanzado ($vistos/$tope)',
+                              : 'Anuncio no disponible',
                         ),
                       ),
                     ),
