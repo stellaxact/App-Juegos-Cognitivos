@@ -150,6 +150,35 @@ void main() {
     expect(find.textContaining('Si ese correo tiene cuenta'), findsOneWidget);
   });
 
+  testWidgets('al entrar vuelve al perfil con un saludo', (t) async {
+    t.view.physicalSize = const Size(1200, 1800);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    await t.pumpWidget(const App());
+    await t.tap(find.byTooltip('Perfil'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Iniciar sesión'));
+    await t.pumpAndSettle();
+
+    // Un fallo no saca de la pantalla.
+    falso.fallo = const ErrorCuenta('No hay conexión a internet.');
+    await t.tap(find.text('Continuar con Google'));
+    await t.pumpAndSettle();
+    expect(find.byType(PantallaCuenta), findsOneWidget);
+
+    falso.fallo = null;
+    await t.tap(find.text('Continuar con Google'));
+    await t.pumpAndSettle();
+    expect(find.byType(PantallaCuenta), findsNothing);
+    expect(find.text('Tu perfil'), findsOneWidget);
+    expect(find.text('¡Hola, Ana!'), findsOneWidget);
+
+    // Con la sesión ya iniciada, la pantalla se queda abierta.
+    await t.tap(find.text('Tu cuenta'));
+    await t.pumpAndSettle();
+    expect(find.text('Cerrar sesión'), findsOneWidget);
+  });
+
   testWidgets('cabe en un móvil pequeño', (t) async {
     t.view.physicalSize = const Size(320, 568);
     t.view.devicePixelRatio = 1;

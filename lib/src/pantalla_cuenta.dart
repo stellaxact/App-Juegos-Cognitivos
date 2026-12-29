@@ -18,8 +18,18 @@ class _PantallaCuentaEstado extends State<PantallaCuenta> {
   String? _aviso;
   bool _esError = false;
 
+  /// Hay un acceso en marcha pedido desde esta pantalla.
+  bool _entrando = false;
+
+  @override
+  void initState() {
+    super.initState();
+    cuenta.addListener(_alCambiarCuenta);
+  }
+
   @override
   void dispose() {
+    cuenta.removeListener(_alCambiarCuenta);
     _correo.dispose();
     _clave.dispose();
     super.dispose();
@@ -36,6 +46,26 @@ class _PantallaCuentaEstado extends State<PantallaCuenta> {
     return null;
   }
 
+  /// Tras entrar, saluda y vuelve a la pantalla anterior.
+  void _alCambiarCuenta() {
+    final u = cuenta.usuario;
+    if (!_entrando || u == null) return;
+    _entrando = false;
+    final saludo = u.nombre == null ? '¡Hola!' : '¡Hola, ${u.nombre}!';
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(_creando
+            ? '$saludo Revisa tu correo para verificar la cuenta.'
+            : saludo)));
+    final navegador = Navigator.of(context);
+    if (navegador.canPop()) navegador.pop();
+  }
+
+  Future<void> _entrar(Future<void> Function() accion) async {
+    if (cuenta.ocupada) return;
+    _entrando = true;
+    await _probar(accion);
+  }
+
   Future<void> _probar(Future<void> Function() accion, [String? exito]) async {
     setState(() => _aviso = null);
     try {
@@ -47,6 +77,7 @@ class _PantallaCuentaEstado extends State<PantallaCuenta> {
         _esError = false;
       });
     } on ErrorCuenta catch (e) {
+      _entrando = false;
       if (!mounted) return;
       setState(() {
         _aviso = e.mensaje;
@@ -58,10 +89,9 @@ class _PantallaCuentaEstado extends State<PantallaCuenta> {
   void _enviar() {
     if (!_form.currentState!.validate()) return;
     if (_creando) {
-      _probar(() => cuenta.crearConCorreo(_correo.text, _clave.text),
-          'Cuenta creada. Te enviamos un correo para verificarla.');
+      _entrar(() => cuenta.crearConCorreo(_correo.text, _clave.text));
     } else {
-      _probar(() => cuenta.entrarConCorreo(_correo.text, _clave.text));
+      _entrar(() => cuenta.entrarConCorreo(_correo.text, _clave.text));
     }
   }
 
@@ -145,7 +175,7 @@ class _PantallaCuentaEstado extends State<PantallaCuenta> {
         if (cuenta.admiteGoogle) ...[
           FilledButton.icon(
             onPressed:
-                cuenta.ocupada ? null : () => _probar(cuenta.entrarConGoogle),
+                cuenta.ocupada ? null : () => _entrar(cuenta.entrarConGoogle),
             style: FilledButton.styleFrom(
                 backgroundColor: Colors.white,
                 foregroundColor: const Color(0xFF1F1F1F),
