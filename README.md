@@ -109,12 +109,14 @@ apuestas**.
 
 ## Arquitectura
 
-![Arquitectura de Númina: las pantallas abren los juegos, la tienda y la comunidad; los juegos premian en el progreso, que se guarda en el dispositivo; la conexión usará un servidor aún pendiente](docs/img/arquitectura.svg)
+![Arquitectura de Númina: las pantallas abren los juegos, la tienda y la comunidad; los juegos premian en el progreso, que se guarda en el dispositivo y, con una cuenta opcional, se copia a Firebase; la conexión usará un servidor aún pendiente](docs/img/arquitectura.svg)
 
-- **Estado:** `progreso` y `servicio` son objetos globales `ChangeNotifier`; las
-  pantallas se redibujan cuando cambian.
+- **Estado:** `progreso`, `servicio`, `cuenta` y `nube` son objetos globales
+  `ChangeNotifier`; las pantallas se redibujan cuando cambian.
 - **Juegos:** cada uno tiene su archivo. Al ganar avisan a `progreso`, el único
   que da XP y monedas.
+- **Cuenta y nube:** el login es opcional (Firebase). Con sesión iniciada, el
+  progreso se copia a Firestore; el juego lee siempre del dispositivo.
 - **Ajedrez:** las reglas viven en un paquete aparte (`shared/`) para que el
   futuro servidor use las mismas que la app.
 - **Sin conexión:** todo funciona en el dispositivo, salvo el Top mundial y el
@@ -137,6 +139,8 @@ Más detalle en [docs/contexto/arquitectura.md](docs/contexto/arquitectura.md).
         servicio.dart              # HTTP/WebSocket, cuenta anónima, sincronización
         comunidad.dart             # Top mundial y Ajedrez 1 vs 1
         cuenta*.dart               # login opcional con Firebase (docs/contexto/login.md)
+        nube*.dart, fusion.dart    # copia del progreso en Firestore
+        avatar.dart                # foto de Google o avatar de la tienda
         ganar_monedas.dart         # anuncios recompensados
         juegos/                    # motores y pantallas de los 14 juegos
     shared/                        # paquete numina_ajedrez (Dart puro, cliente y servidor)
@@ -144,6 +148,7 @@ Más detalle en [docs/contexto/arquitectura.md](docs/contexto/arquitectura.md).
       bin/server.dart              # punto de entrada
       lib/{reglas,estado,servidor_http}.dart
       test/servidor_test.dart
+    firestore.rules, reglas/       # reglas de la base de datos y sus pruebas
     docs/ESPEC.md                  # especificación y decisiones de diseño
 
 ## Ejecutar
