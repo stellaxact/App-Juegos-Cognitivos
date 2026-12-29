@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:app_juego_cognitivo/theme.dart';
+import 'avatar.dart';
 import 'cuenta.dart';
+import 'nube.dart';
 
 /// Iniciar sesión, crear cuenta o ver la sesión actual.
 class PantallaCuenta extends StatefulWidget {
@@ -149,7 +151,7 @@ class _PantallaCuentaEstado extends State<PantallaCuenta> {
 
   List<Widget> _sesion(Usuario u) => [
         ListTile(
-          leading: const Icon(Icons.account_circle_rounded, size: 40),
+          leading: const AvatarJugador(soloFoto: true),
           title: Text(u.nombre ?? u.correo ?? 'Sesión iniciada'),
           subtitle: Text([
             if (u.nombre != null && u.correo != null) u.correo!,
@@ -157,7 +159,17 @@ class _PantallaCuentaEstado extends State<PantallaCuenta> {
           ].join('\n')),
         ),
         const SizedBox(height: 12),
-        const Text('Por ahora tu progreso se guarda solo en este dispositivo.'),
+        ListenableBuilder(
+          listenable: nube,
+          builder: (_, __) => Text(switch (nube.estado) {
+            EstadoNube.guardada => 'Tu progreso está guardado en la nube.',
+            EstadoNube.guardando => 'Guardando tu progreso en la nube…',
+            EstadoNube.pendiente =>
+              'No se pudo guardar en la nube. Tu progreso sigue en este '
+                  'dispositivo y se reintentará solo.',
+            EstadoNube.inactiva => 'Tu progreso se guarda en este dispositivo.',
+          }),
+        ),
         const SizedBox(height: 16),
         OutlinedButton.icon(
           onPressed: cuenta.ocupada ? null : () => _probar(cuenta.salir),

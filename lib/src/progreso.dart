@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'fusion.dart';
 import 'retos.dart';
 
 /// Progreso del jugador: XP, niveles por juego, monedas y retos superados.
@@ -13,6 +14,69 @@ class Progreso extends ChangeNotifier {
     _retos
       ..clear()
       ..addAll(_p?.getStringList('retos_completados') ?? const <String>[]);
+  }
+
+  static const _enteros = [
+    'xp',
+    'monedas',
+    'rapidas',
+    'relampago',
+    'ultimoDia',
+    'racha',
+    'diaGanado',
+    'ganadoHoy',
+    'diaAnuncio',
+    'anunciosHoy',
+    'diaAzar',
+  ];
+
+  Map<String, String> get _equipado => {
+        for (final k in _p?.getKeys() ?? const <String>{})
+          if (k.startsWith('equipado_')) k.substring(9): _p!.getString(k)!,
+      };
+
+  /// Copia de todo el progreso, para guardarla en la nube.
+  Datos exportar() => normalizar({
+        for (final k in _enteros) k: _p?.getInt(k),
+        'retos': _retos.toList(),
+        'compras': _p?.getStringList('compras'),
+        'niveles': nivelesPorJuego,
+        'equipado': _equipado,
+        'movimientos': _p?.getStringList('movimientos'),
+        'nombre': _p?.getString('nombreJugador'),
+      });
+
+  /// Sustituye todo el progreso por [datos].
+  Future<void> importar(Datos datos) async {
+    final p = _p;
+    if (p == null) return;
+    final d = normalizar(datos);
+    final niveles = d['niveles']! as Map<String, int>;
+    final puesto = d['equipado']! as Map<String, String>;
+    final retos = d['retos']! as List<String>;
+    final nombre = d['nombre'] as String?;
+    // Sin esperar entre escrituras: la memoria cambia de una vez y ninguna
+    // partida ve un estado a medias.
+    final escrituras = [
+      for (final k in nivelesPorJuego.keys)
+        if (!niveles.containsKey(k)) p.remove('nivel_$k'),
+      for (final k in _equipado.keys)
+        if (!puesto.containsKey(k)) p.remove('equipado_$k'),
+      for (final k in _enteros) p.setInt(k, d[k]! as int),
+      for (final e in niveles.entries) p.setInt('nivel_${e.key}', e.value),
+      for (final e in puesto.entries) p.setString('equipado_${e.key}', e.value),
+      p.setStringList('retos_completados', retos),
+      p.setStringList('compras', d['compras']! as List<String>),
+      p.setStringList('movimientos', d['movimientos']! as List<String>),
+      nombre == null
+          ? p.remove('nombreJugador')
+          : p.setString('nombreJugador', nombre),
+    ];
+    _retos
+      ..clear()
+      ..addAll(retos);
+    notifyListeners();
+    await Future.wait(escrituras);
   }
 
   int get xp => _p?.getInt('xp') ?? 0;

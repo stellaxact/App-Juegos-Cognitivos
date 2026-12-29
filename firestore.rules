@@ -1,0 +1,36 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{db}/documents {
+    // Progreso de cada jugador: solo lo ve y lo cambia su dueño.
+    match /jugadores/{uid} {
+      function esDueno() {
+        return request.auth != null && request.auth.uid == uid;
+      }
+      function numero(d, k, tope) {
+        return d[k] is int && d[k] >= 0 && d[k] <= tope;
+      }
+      function valido(d) {
+        return d.keys().hasOnly([
+            'xp', 'monedas', 'rapidas', 'relampago', 'retos', 'compras',
+            'ultimoDia', 'racha', 'diaGanado', 'ganadoHoy', 'diaAnuncio',
+            'anunciosHoy', 'diaAzar', 'niveles', 'equipado', 'movimientos',
+            'nombre', 'envios', 'actualizado'])
+          && numero(d, 'xp', 1000000000)
+          && numero(d, 'monedas', 1000000000)
+          && numero(d, 'racha', 1000000000)
+          && d.niveles is map && d.niveles.size() <= 100
+          && d.equipado is map && d.equipado.size() <= 50
+          && d.retos is list && d.retos.size() <= 500
+          && d.compras is list && d.compras.size() <= 500
+          && d.movimientos is list && d.movimientos.size() <= 50
+          && d.envios is list && d.envios.size() <= 10
+          && (d.nombre == null || (d.nombre is string && d.nombre.size() <= 24))
+          && d.actualizado == request.time;
+      }
+      allow read, delete: if esDueno();
+      allow create, update: if esDueno() && valido(request.resource.data);
+    }
+    // Todo lo demás queda cerrado por defecto.
+  }
+}

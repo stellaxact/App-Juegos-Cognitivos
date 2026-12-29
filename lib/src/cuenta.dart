@@ -8,12 +8,16 @@ class Usuario {
     required this.id,
     this.nombre,
     this.correo,
+    this.foto,
     this.correoVerificado = false,
   });
 
   final String id;
   final String? nombre;
   final String? correo;
+
+  /// Dirección https de la foto de perfil.
+  final String? foto;
   final bool correoVerificado;
 }
 
@@ -42,6 +46,9 @@ class Cuenta extends ChangeNotifier {
   StreamSubscription<Usuario?>? _sub;
   Usuario? usuario;
   bool ocupada = false;
+
+  /// Última oportunidad de guardar antes de cerrar la sesión.
+  Future<void> Function()? antesDeSalir;
 
   bool get disponible => _proveedor != null;
   bool get admiteGoogle => _proveedor?.admiteGoogle ?? false;
@@ -78,7 +85,13 @@ class Cuenta extends ChangeNotifier {
   Future<void> recuperarClave(String correo) =>
       _hacer((p) => p.recuperarClave(correo.trim()));
 
-  Future<void> salir() => _hacer((p) => p.salir());
+  Future<void> salir() => _hacer((p) async {
+        // Sin conexión no se espera: lo pendiente se guarda al volver a entrar.
+        await antesDeSalir
+            ?.call()
+            .timeout(const Duration(seconds: 5), onTimeout: () {});
+        await p.salir();
+      });
 
   Future<void> _hacer(Future<void> Function(ProveedorCuenta p) accion) async {
     final p = _proveedor;

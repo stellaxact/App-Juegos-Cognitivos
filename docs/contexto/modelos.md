@@ -26,6 +26,7 @@
 | `racha`, `ultimoDia`, `rapidas`, `relampago` | Racha y trofeos |
 | `diaGanado`, `ganadoHoy`, `diaAnuncio`, `anunciosHoy`, `diaAzar` | Contadores diarios |
 | `ayuda_<juego>` | Ayuda ya mostrada |
+| `nube_dueno`, `nube_base`, `nube_envio`, `nube_respaldo_<uid>` | Estado de la sincronización ([login](login.md)) |
 
 Desbloqueos dentro de `compras`: `desbloqueo_<juego>`, `desbloqueo_aleatorio`,
 `desbloqueo_1vs1`.

@@ -1,15 +1,19 @@
 import 'dart:async';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'cuenta.dart';
 import 'firebase_config.dart';
+import 'nube.dart';
+import 'nube_firestore.dart';
 
 /// Null si Firebase no está configurado.
 Future<ProveedorCuenta?> crearProveedorFirebase() async {
   final opciones = opcionesFirebase;
   if (opciones == null) return null;
   await Firebase.initializeApp(options: opciones);
+  nube.usar(NubeFirestore(FirebaseFirestore.instance));
   return CuentaFirebase(FirebaseAuth.instance);
 }
 
@@ -24,6 +28,7 @@ class CuentaFirebase implements ProveedorCuenta {
           id: u.uid,
           nombre: u.displayName,
           correo: u.email,
+          foto: fotoSegura(u.photoURL),
           correoVerificado: u.emailVerified,
         ));
 
@@ -77,6 +82,10 @@ class CuentaFirebase implements ProveedorCuenta {
     }
   }
 }
+
+/// Solo https: una foto sin cifrar no se carga.
+String? fotoSegura(String? url) =>
+    url != null && Uri.tryParse(url)?.scheme == 'https' ? url : null;
 
 String mensajeDeError(String codigo) => switch (codigo) {
       'invalid-credential' ||

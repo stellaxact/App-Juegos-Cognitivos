@@ -21,6 +21,31 @@ la app nunca guarda contraseñas.
 Firebase se inicia después de abrir la app, de modo que un fallo suyo o la falta
 de internet no impiden jugar.
 
+## Progreso en la nube
+
+El juego siempre lee del dispositivo. Con la sesión iniciada, `nube.dart` copia
+el progreso a Firestore, en `jugadores/{uid}`, unos segundos después de cada
+cambio. Sin conexión se sigue jugando y se reintenta solo.
+
+- `lib/src/fusion.dart`: une dispositivo y nube. Monedas y XP suman lo ganado o
+  gastado desde la última vez; niveles, el mayor; retos y compras, todos.
+- `lib/src/nube.dart`: cuándo sincronizar, reintentos y cambio de cuenta.
+- `lib/src/nube_firestore.dart`: lectura y escritura en una transacción.
+- `firestore.rules`: cada jugador solo accede a su documento.
+
+Lo jugado sin cuenta pasa a la primera que entre en ese dispositivo. Al entrar
+con otra, el progreso anterior se aparta y vuelve con su dueño.
+
+Las reglas limitan tipos y tamaños, pero **no impiden que alguien edite sus
+propias monedas**: eso requiere un servidor.
+
+Publicar las reglas: `firebase deploy --only firestore:rules`.
+
+## Foto de perfil
+
+`lib/src/avatar.dart` muestra la foto de Google (solo https). Si el jugador se
+pone un avatar de la tienda, manda ese; con «Clásico» vuelve la foto.
+
 ## Configurar Firebase
 
 1. Crear un proyecto en <https://console.firebase.google.com>.
@@ -37,10 +62,10 @@ de internet no impiden jugar.
 
 ## Pendiente
 
-- El progreso sigue solo en el dispositivo: iniciar sesión **no** lo sincroniza.
+- Probar `firestore.rules` con el emulador de Firebase.
 - `servicio.dart` aún usa la cuenta anónima. El servidor deberá verificar el
   token de Firebase y no fiarse del identificador que envíe la app.
-- Borrar la cuenta desde la app, necesario antes de publicarla.
+- Borrar la cuenta y su documento desde la app, necesario antes de publicarla.
 
 ## Estado (2026-12-28)
 

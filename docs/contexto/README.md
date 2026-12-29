@@ -14,7 +14,8 @@ Punto de entrada para personas y asistentes. Leer esto antes de cambiar nada.
 ## En breve
 
 - App Flutter (web y Windows): 14 juegos de lógica, 20 niveles cada uno, 51 retos.
-- Funciona sin conexión; todo el progreso vive en `SharedPreferences`.
+- Funciona sin conexión; el progreso vive en `SharedPreferences` y, con
+  sesión iniciada, se copia a Firestore ([login](login.md)).
 - El motor de ajedrez está en `shared/`, separado de la interfaz.
 - **El servidor no existe todavía**: los archivos `.dart` de `server/` están
   vacíos desde el primer commit. Top mundial y 1 vs 1 no pueden funcionar.

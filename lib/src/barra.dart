@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../theme.dart';
+import 'avatar.dart';
 import 'progreso.dart';
 import 'tienda.dart';
 
@@ -34,9 +35,7 @@ class BarraSuperior extends StatelessWidget {
                     ? null
                     : Border.all(color: marcoPerfil!, width: 2.5),
               ),
-              child: CircleAvatar(
-                  backgroundColor: TemaApp.superficie2,
-                  child: Icon(iconoAvatar, color: TemaApp.texto)),
+              child: const AvatarJugador(),
             ),
           ),
           const SizedBox(width: 10),

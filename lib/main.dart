@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'theme.dart';
+import 'src/avatar.dart';
 import 'src/barra.dart';
 import 'src/tienda.dart';
 import 'src/efectos.dart';
@@ -1168,12 +1169,11 @@ class _InicioEstado extends State<Inicio> {
                     shape: BoxShape.circle,
                   ),
                   alignment: Alignment.center,
-                  child: const Icon(Icons.psychology_rounded,
-                      size: 40, color: TemaApp.acentoClaro),
+                  child: const AvatarJugador(radio: 38),
                 ),
               ),
               const SizedBox(height: 12),
-              Text('Jugador · Nivel $nivel',
+              Text('${progreso.nombreJugador} · Nivel $nivel',
                   style: Theme.of(context).textTheme.titleLarge),
               const SizedBox(height: 12),
               ClipRRect(

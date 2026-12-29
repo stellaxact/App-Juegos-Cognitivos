@@ -174,7 +174,7 @@ compilación (`--dart-define=NUMINA_URL=...`).
     sh tool/validar.sh                      # análisis y pruebas
     git config core.hooksPath .githooks     # activa la validación antes de cada push
 
-93 pruebas del cliente. GitHub Actions repite la validación en cada push y pull
+110 pruebas del cliente. GitHub Actions repite la validación en cada push y pull
 request. Detalle en [docs/contexto/pruebas-y-ci.md](docs/contexto/pruebas-y-ci.md).
 
 ## Contexto del proyecto
