@@ -5,11 +5,11 @@ import 'package:firebase_core/firebase_core.dart';
 /// Identifican el proyecto y son públicos: viajan en la web. No son una clave
 /// secreta; quien protege las cuentas es Firebase. Nunca poner aquí una clave
 /// de cuenta de servicio.
-const _apiKey = '';
-const _authDomain = '';
-const _projectId = '';
-const _appId = '';
-const _messagingSenderId = '';
+const _apiKey = 'AIzaSyD7QVI1XMuR037HdaSzSpVkDII31gGY5Pk';
+const _authDomain = 'testeo-77037.firebaseapp.com';
+const _projectId = 'testeo-77037';
+const _appId = '1:196097605432:web:213ee86921134b351ccbcd';
+const _messagingSenderId = '196097605432';
 
 /// Null mientras no se rellenen los datos: la app funciona sin login.
 FirebaseOptions? get opcionesFirebase => _apiKey.isEmpty

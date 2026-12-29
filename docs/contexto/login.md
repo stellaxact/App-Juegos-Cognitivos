@@ -41,3 +41,12 @@ de internet no impiden jugar.
 - `servicio.dart` aún usa la cuenta anónima. El servidor deberá verificar el
   token de Firebase y no fiarse del identificador que envíe la app.
 - Borrar la cuenta desde la app, necesario antes de publicarla.
+
+## Estado (2026-12-28)
+
+- Proyecto de Firebase: **Numina**, con el identificador `testeo-77037`, que no
+  se puede cambiar.
+- Correo y contraseña: activado. Google: falta activarlo y elegir el correo de
+  asistencia.
+- Si tras añadir un paquete la web avisa de `channel-error`, es caché antigua:
+  ejecutar `flutter clean` y volver a compilar.
