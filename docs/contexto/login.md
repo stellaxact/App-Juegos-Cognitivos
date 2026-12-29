@@ -3,7 +3,7 @@
 Opcional: sin cuenta se puede jugar a todo. Usa Firebase Authentication, así que
 la app nunca guarda contraseñas.
 
-| | Web | Windows |
+| | Web y Android | Windows |
 | --- | --- | --- |
 | Google | Sí | No: Firebase no lo ofrece ahí |
 | Correo y contraseña | Sí | Sí, aunque Google solo da soporte a Windows para desarrollo |

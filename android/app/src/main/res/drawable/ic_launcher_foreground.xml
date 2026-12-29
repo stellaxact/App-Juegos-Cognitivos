@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Generado por tool/icono_android.py -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:pathData="M38,71L38,37L70,71L70,37" android:strokeWidth="7"
+        android:strokeLineJoin="round" android:strokeLineCap="round">
+        <aapt:attr name="android:strokeColor">
+            <gradient android:type="linear" android:startX="54" android:startY="30"
+                android:endX="54" android:endY="78"
+                android:startColor="#8BF5E6" android:endColor="#1F9A93"/>
+        </aapt:attr>
+    </path>
+    <path android:pathData="M31.5,71a6.5,6.5 0,1 1,13.0 0a6.5,6.5 0,1 1,-13.0 0zM31.5,37a6.5,6.5 0,1 1,13.0 0a6.5,6.5 0,1 1,-13.0 0zM63.5,71a6.5,6.5 0,1 1,13.0 0a6.5,6.5 0,1 1,-13.0 0zM63.5,37a6.5,6.5 0,1 1,13.0 0a6.5,6.5 0,1 1,-13.0 0z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear" android:startX="54" android:startY="30"
+                android:endX="54" android:endY="78"
+                android:startColor="#8BF5E6" android:endColor="#1F9A93"/>
+        </aapt:attr>
+    </path>
+</vector>

@@ -7,13 +7,14 @@ Punto de entrada para personas y asistentes. Leer esto antes de cambiar nada.
 | [arquitectura.md](arquitectura.md) | Capas, archivos, flujos y puntos delicados |
 | [modelos.md](modelos.md) | Clases, claves guardadas, economía y mensajes de red |
 | [login.md](login.md) | Login, progreso en la nube, eliminar la cuenta y cómo configurar Firebase |
+| [android.md](android.md) | Generar el APK, firma y requisitos para publicar |
 | [pruebas-y-ci.md](pruebas-y-ci.md) | Qué se prueba, cómo y qué se valida al subir cambios |
 | [auditoria-2026-12-28.md](auditoria-2026-12-28.md) | Fallos corregidos y pendientes |
 | [../ESPEC.md](../ESPEC.md) | Especificación del producto |
 
 ## En breve
 
-- App Flutter (web y Windows): 14 juegos de lógica, 20 niveles cada uno, 51 retos.
+- App Flutter (web, Windows y Android): 14 juegos de lógica, 20 niveles cada uno, 51 retos.
 - Funciona sin conexión; el progreso vive en `SharedPreferences` y, con
   sesión iniciada, se copia a Firestore ([login](login.md)).
 - El motor de ajedrez está en `shared/`, separado de la interfaz.
