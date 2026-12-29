@@ -15,6 +15,23 @@ configuración global del equipo. Si se compila desde un editor y falla con
 «prefer settings repositories», es por esa configuración: definir
 `GRADLE_USER_HOME` con la misma carpeta.
 
+## Publicar una versión para descargar
+
+El APK no se guarda en git: se adjunta a una *Release* de GitHub, enlazada desde
+el README. Hace falta haber iniciado sesión una vez con `gh auth login`.
+
+1. Subir `version` en `pubspec.yaml` (también el número tras el `+`).
+2. `sh tool/apk.sh` y probar el APK.
+3. Publicar, cambiando el número de versión:
+
+```
+cp build/app/outputs/flutter-apk/app-release.apk build/numina-0.1.0.apk
+gh release create v0.1.0 build/numina-0.1.0.apk --prerelease --title "Númina 0.1.0" --notes "Versión de pruebas"
+```
+
+Todas las versiones deben generarse en el mismo equipo mientras se use la firma
+de pruebas; si no, Android no deja actualizar.
+
 ## Datos
 
 - Identificador: `com.stellaxact.numina`. No se puede cambiar tras publicar.

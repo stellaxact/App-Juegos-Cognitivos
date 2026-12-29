@@ -19,6 +19,14 @@ retos aleatorios, tienda ampliada, desbloqueos por monedas o anuncios, economía
 de una sola moneda, cuenta anónima, Top mundial y ajedrez **1 vs 1 online sin
 apuestas**.
 
+## Descargar para Android
+
+[![Descargar APK](https://img.shields.io/badge/Descargar-APK%20para%20Android-3DDC84?logo=android&logoColor=white)](https://github.com/stellaxact/App-Juegos-Cognitivos/releases)
+
+Abre la versión más reciente, descarga el archivo `.apk` y ábrelo en el móvil.
+Android pedirá permiso para instalar apps de fuera de la tienda. Es una versión
+de pruebas: el 1 vs 1 y el Top mundial aún no funcionan.
+
 ## Juegos disponibles (14)
 
 | Juego | Acceso | Mecánica y progresión |
