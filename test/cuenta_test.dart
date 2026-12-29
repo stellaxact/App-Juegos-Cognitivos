@@ -2,8 +2,11 @@ import 'dart:async';
 import 'package:app_juego_cognitivo/main.dart';
 import 'package:app_juego_cognitivo/src/cuenta.dart';
 import 'package:app_juego_cognitivo/src/cuenta_firebase.dart';
+import 'package:app_juego_cognitivo/src/firebase_config.dart';
 import 'package:app_juego_cognitivo/src/pantalla_cuenta.dart';
 import 'package:app_juego_cognitivo/src/progreso.dart';
+import 'package:firebase_auth/firebase_auth.dart' show FirebaseAuth;
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -50,6 +53,8 @@ class ProveedorFalso implements ProveedorCuenta {
   Future<void> eliminar() => _paso('eliminar');
 }
 
+class _AuthFalso extends Fake implements FirebaseAuth {}
+
 void main() {
   late ProveedorFalso falso;
 
@@ -75,6 +80,17 @@ void main() {
     await cuenta.iniciar(() async => null);
     expect(cuenta.disponible, isFalse);
     expect(cuenta.entrarConGoogle(), throwsA(isA<ErrorCuenta>()));
+  });
+
+  test('Google se ofrece en Android y no en Windows', () {
+    final p = CuentaFirebase(_AuthFalso());
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    expect(p.admiteGoogle, isTrue);
+    expect(opcionesFirebase!.appId, contains(':android:'));
+    debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+    expect(p.admiteGoogle, isFalse);
+    expect(opcionesFirebase!.appId, contains(':web:'));
+    debugDefaultTargetPlatformOverride = null;
   });
 
   test('no lanza dos accesos a la vez', () async {

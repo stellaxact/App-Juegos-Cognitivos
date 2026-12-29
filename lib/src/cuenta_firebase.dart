@@ -33,15 +33,19 @@ class CuentaFirebase implements ProveedorCuenta {
           conClave: u.providerData.any((p) => p.providerId == 'password'),
         ));
 
-  /// La ventana de Google solo existe en la web.
+  /// En Windows Firebase no ofrece Google.
   @override
-  bool get admiteGoogle => kIsWeb;
+  bool get admiteGoogle =>
+      kIsWeb || defaultTargetPlatform == TargetPlatform.android;
 
   @override
   Future<void> entrarConGoogle() => _traducir(() async {
         final google = GoogleAuthProvider()
           ..setCustomParameters({'prompt': 'select_account'});
-        await _auth.signInWithPopup(google);
+        // En Android se abre el navegador y vuelve a la app.
+        await (kIsWeb
+            ? _auth.signInWithPopup(google)
+            : _auth.signInWithProvider(google));
       });
 
   @override
@@ -83,7 +87,10 @@ class CuentaFirebase implements ProveedorCuenta {
   Future<void> confirmar(String? clave) => _traducir(() async {
         final u = _actual;
         if (clave == null) {
-          await u.reauthenticateWithPopup(GoogleAuthProvider());
+          final google = GoogleAuthProvider();
+          await (kIsWeb
+              ? u.reauthenticateWithPopup(google)
+              : u.reauthenticateWithProvider(google));
           return;
         }
         try {
@@ -131,7 +138,10 @@ String mensajeDeError(String codigo) => switch (codigo) {
         'Demasiados intentos. Espera unos minutos y prueba de nuevo.',
       'network-request-failed' => 'No hay conexión a internet.',
       'popup-closed-by-user' ||
-      'cancelled-popup-request' =>
+      'cancelled-popup-request' ||
+      'web-context-canceled' ||
+      'web-context-cancelled' ||
+      'canceled' =>
         'Cerraste la ventana de Google antes de terminar.',
       'popup-blocked' =>
         'El navegador bloqueó la ventana de Google. Permítela e inténtalo.',

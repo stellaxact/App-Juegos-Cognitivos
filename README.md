@@ -4,7 +4,7 @@
 ![Versión](https://img.shields.io/badge/dynamic/yaml?url=https%3A%2F%2Fraw.githubusercontent.com%2Fstellaxact%2FApp-Juegos-Cognitivos%2Fmain%2Fpubspec.yaml&query=%24.version&label=versi%C3%B3n&prefix=v&color=6D4AFF)
 ![Flutter 3.44.6](https://img.shields.io/badge/Flutter-3.44.6-02569B?logo=flutter&logoColor=white)
 ![Dart 3.12.2](https://img.shields.io/badge/Dart-3.12.2-0175C2?logo=dart&logoColor=white)
-![Plataformas: web y Windows](https://img.shields.io/badge/plataformas-web%20%7C%20Windows-2EC4B6)
+![Plataformas: web, Windows y Android](https://img.shields.io/badge/plataformas-web%20%7C%20Windows%20%7C%20Android-2EC4B6)
 ![14 juegos](https://img.shields.io/badge/juegos-14-8B5CF6)
 ![Servidor inactivo](https://img.shields.io/badge/servidor-inactivo-E5484D)
 <!-- Cuando el servidor esté publicado, cambiar el badge anterior por este, que
@@ -160,6 +160,7 @@ Cliente:
     flutter test
     flutter run -d chrome
     flutter build web
+    sh tool/apk.sh                          # APK de Android (docs/contexto/android.md)
 
 Servidor (**aún sin implementar**; comandos previstos):
 
@@ -179,7 +180,7 @@ compilación (`--dart-define=NUMINA_URL=...`).
     sh tool/validar.sh                      # análisis y pruebas
     git config core.hooksPath .githooks     # activa la validación antes de cada push
 
-117 pruebas del cliente. GitHub Actions repite la validación en cada push y pull
+118 pruebas del cliente. GitHub Actions repite la validación en cada push y pull
 request. Detalle en [docs/contexto/pruebas-y-ci.md](docs/contexto/pruebas-y-ci.md).
 
 ## Contexto del proyecto
