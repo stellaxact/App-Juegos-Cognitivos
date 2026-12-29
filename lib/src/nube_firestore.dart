@@ -19,4 +19,13 @@ class NubeFirestore implements AlmacenNube {
       t.set(doc, {...nuevo, 'actualizado': FieldValue.serverTimestamp()});
     }, timeout: _limite).timeout(_limite + const Duration(seconds: 5));
   }
+
+  // En transacción: sin conexión falla, en vez de quedar pendiente y borrar
+  // más tarde sin avisar.
+  @override
+  Future<void> borrar(String uid) => _db
+      .runTransaction(
+          (t) async => t.delete(_db.collection('jugadores').doc(uid)),
+          timeout: _limite)
+      .timeout(_limite + const Duration(seconds: 5));
 }

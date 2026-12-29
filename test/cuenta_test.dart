@@ -43,6 +43,11 @@ class ProveedorFalso implements ProveedorCuenta {
       _paso('recuperar $correo', null, false);
   @override
   Future<void> salir() => _paso('salir');
+  @override
+  Future<void> confirmar(String? clave) =>
+      _paso('confirmar $clave', null, false);
+  @override
+  Future<void> eliminar() => _paso('eliminar');
 }
 
 void main() {
@@ -177,6 +182,60 @@ void main() {
     await t.tap(find.text('Tu cuenta'));
     await t.pumpAndSettle();
     expect(find.text('Cerrar sesión'), findsOneWidget);
+  });
+
+  testWidgets('eliminar la cuenta pide confirmación y la contraseña', (t) async {
+    await abrir(t);
+    falso._c.add(
+        const Usuario(id: 'c', correo: 'ana@ejemplo.com', conClave: true));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Eliminar cuenta'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Cancelar'));
+    await t.pumpAndSettle();
+    expect(falso.llamadas, isEmpty);
+
+    await t.tap(find.text('Eliminar cuenta'));
+    await t.pumpAndSettle();
+    // Sin contraseña no se puede seguir.
+    await t.tap(find.text('Eliminar'));
+    await t.pumpAndSettle();
+    expect(falso.llamadas, isEmpty);
+
+    // Con una mala no se elimina nada.
+    falso.fallo = const ErrorCuenta('La contraseña no es correcta.');
+    await t.enterText(find.byType(TextField), 'mala');
+    await t.pumpAndSettle();
+    await t.tap(find.text('Eliminar'));
+    await t.pumpAndSettle();
+    expect(falso.llamadas, ['confirmar mala']);
+    expect(find.text('La contraseña no es correcta.'), findsOneWidget);
+    expect(cuenta.usuario, isNotNull);
+
+    falso
+      ..fallo = null
+      ..llamadas.clear();
+    await t.tap(find.text('Eliminar cuenta'));
+    await t.pumpAndSettle();
+    await t.enterText(find.byType(TextField), 'secreta');
+    await t.pumpAndSettle();
+    await t.tap(find.text('Eliminar'));
+    await t.pumpAndSettle();
+    expect(falso.llamadas, ['confirmar secreta', 'eliminar']);
+    expect(find.textContaining('Cuenta eliminada'), findsOneWidget);
+    expect(cuenta.usuario, isNull);
+  });
+
+  testWidgets('con Google no pide contraseña para eliminar', (t) async {
+    await abrir(t);
+    falso._c.add(const Usuario(id: 'g', nombre: 'Ana'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Eliminar cuenta'));
+    await t.pumpAndSettle();
+    expect(find.byType(TextField), findsNothing);
+    await t.tap(find.text('Eliminar'));
+    await t.pumpAndSettle();
+    expect(falso.llamadas, ['confirmar null', 'eliminar']);
   });
 
   testWidgets('cabe en un móvil pequeño', (t) async {

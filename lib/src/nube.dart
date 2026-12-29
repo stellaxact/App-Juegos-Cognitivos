@@ -14,6 +14,9 @@ abstract interface class AlmacenNube {
   /// Lee el documento de [uid] y guarda lo que devuelva [cambio], de forma
   /// atómica. [cambio] puede ejecutarse varias veces; null = no escribir.
   Future<void> actualizar(String uid, Datos? Function(Datos? actual) cambio);
+
+  /// Elimina el documento de [uid].
+  Future<void> borrar(String uid);
 }
 
 enum EstadoNube { inactiva, guardando, guardada, pendiente }
@@ -39,6 +42,7 @@ class Nube extends ChangeNotifier {
   Timer? _espera;
   Future<void>? _enCurso;
   bool _repetir = false;
+  bool _borrando = false;
   String? _uid;
   EstadoNube estado = EstadoNube.inactiva;
 
@@ -49,6 +53,7 @@ class Nube extends ChangeNotifier {
     cuenta.addListener(_alCambiarCuenta);
     progreso.addListener(_alCambiarProgreso);
     cuenta.antesDeSalir = sincronizar;
+    cuenta.alEliminar = _eliminar;
     // Al ocultar o cerrar la app no se espera a la pausa.
     _ciclo = AppLifecycleListener(onHide: () {
       if (_espera?.isActive ?? false) sincronizar();
@@ -60,6 +65,7 @@ class Nube extends ChangeNotifier {
     cuenta.removeListener(_alCambiarCuenta);
     progreso.removeListener(_alCambiarProgreso);
     cuenta.antesDeSalir = null;
+    cuenta.alEliminar = null;
     _ciclo?.dispose();
     _ciclo = null;
     _espera?.cancel();
@@ -101,9 +107,35 @@ class Nube extends ChangeNotifier {
   /// Sincroniza ahora. No falla: si no se puede, lo deja pendiente.
   Future<void> sincronizar() {
     _espera?.cancel();
-    if (_almacen == null || _uid == null) return Future.value();
+    if (_almacen == null || _uid == null || _borrando) return Future.value();
     _repetir = true;
     return _enCurso ??= _bucle().whenComplete(() => _enCurso = null);
+  }
+
+  /// Borra el progreso de la nube y después la cuenta. Mientras tanto no se
+  /// sincroniza, para no volver a crear lo borrado.
+  Future<void> _eliminar(Future<void> Function() eliminarCuenta) async {
+    final uid = _uid;
+    final almacen = _almacen;
+    if (uid == null || almacen == null) return eliminarCuenta();
+    _borrando = true;
+    try {
+      _espera?.cancel();
+      await _enCurso;
+      await almacen.borrar(uid);
+      await eliminarCuenta();
+      _uid = null;
+      _espera?.cancel();
+      final p = await SharedPreferences.getInstance();
+      // Lo que queda aquí vuelve a ser progreso sin cuenta.
+      await Future.wait(
+          [_claveDueno, _claveBase, _claveEnvio].map(p.remove));
+      _poner(EstadoNube.inactiva);
+    } finally {
+      _borrando = false;
+      // Si algo falló, la cuenta sigue: se vuelve a guardar su progreso.
+      if (_uid != null) unawaited(sincronizar());
+    }
   }
 
   Future<void> _bucle() async {
@@ -179,17 +211,21 @@ class Nube extends ChangeNotifier {
   /// El de quien jugaba sin cuenta pasa a la primera que inicie sesión.
   Future<void> _cambiarDueno(SharedPreferences p, String uid) async {
     final dueno = p.getString(_claveDueno);
-    if (dueno == null || dueno == uid) return;
+    if (dueno == uid) return;
     final guardado = _leer(p.getString('nube_respaldo_$uid'));
+    if (dueno == null && guardado == null) return;
     final respaldo = jsonEncode({
       'datos': progreso.exportar(),
       'base': _leer(p.getString(_claveBase)),
       'envio': _leer(p.getString(_claveEnvio)),
     });
     final envio = _mapa(guardado?['envio']);
+    final datos = _mapa(guardado?['datos']);
     await Future.wait([
-      p.setString('nube_respaldo_$dueno', respaldo),
-      progreso.importar(_mapa(guardado?['datos']) ?? const {}),
+      if (dueno != null) p.setString('nube_respaldo_$dueno', respaldo),
+      progreso.importar(dueno == null
+          ? fusionar(local: progreso.exportar(), nube: datos)
+          : datos ?? const {}),
       p.setString(_claveBase,
           jsonEncode(normalizar(_mapa(guardado?['base'])))),
       envio == null

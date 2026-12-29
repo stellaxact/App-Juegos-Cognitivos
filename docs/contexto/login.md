@@ -41,6 +41,28 @@ propias monedas**: eso requiere un servidor.
 
 Publicar las reglas: `firebase deploy --only firestore:rules`.
 
+### Probar las reglas
+
+En `reglas/`, con Node 20 y Java 21 o posterior:
+
+```
+npm ci
+npm test
+```
+
+Usa el emulador con jugadores inventados; no toca los datos reales. El pipeline
+lo ejecuta en cada subida; el hook local, no. Al añadir un campo al progreso hay
+que ponerlo también en `firestore.rules` y **publicar las reglas**.
+
+## Eliminar la cuenta
+
+**Tu cuenta → Eliminar cuenta.** Pide la contraseña o confirmar con Google, borra
+el documento de la nube y después la cuenta. Si algo falla, la cuenta sigue y su
+progreso se vuelve a guardar. El progreso del dispositivo se queda, sin cuenta.
+
+Otro equipo con la sesión abierta puede conservarla hasta una hora y volver a
+crear el documento; evitarlo requiere un servidor.
+
 ## Foto de perfil
 
 `lib/src/avatar.dart` muestra la foto de Google (solo https). Si el jugador se
@@ -62,10 +84,10 @@ pone un avatar de la tienda, manda ese; con «Clásico» vuelve la foto.
 
 ## Pendiente
 
-- Probar `firestore.rules` con el emulador de Firebase.
 - `servicio.dart` aún usa la cuenta anónima. El servidor deberá verificar el
   token de Firebase y no fiarse del identificador que envíe la app.
-- Borrar la cuenta y su documento desde la app, necesario antes de publicarla.
+- Página web para pedir el borrado de la cuenta sin instalar la app: Google Play
+  la exige si se publica ahí.
 
 ## Estado (2026-12-28)
 

@@ -10,6 +10,7 @@ class Usuario {
     this.correo,
     this.foto,
     this.correoVerificado = false,
+    this.conClave = false,
   });
 
   final String id;
@@ -19,6 +20,9 @@ class Usuario {
   /// Dirección https de la foto de perfil.
   final String? foto;
   final bool correoVerificado;
+
+  /// Entra con contraseña; si no, con Google.
+  final bool conClave;
 }
 
 /// Fallo con un mensaje que se puede enseñar al jugador.
@@ -38,6 +42,12 @@ abstract interface class ProveedorCuenta {
   Future<void> crearConCorreo(String correo, String clave);
   Future<void> recuperarClave(String correo);
   Future<void> salir();
+
+  /// Comprueba de nuevo que quien está delante es el dueño de la cuenta.
+  Future<void> confirmar(String? clave);
+
+  /// Elimina la cuenta actual para siempre.
+  Future<void> eliminar();
 }
 
 /// Sesión del jugador. Es opcional: sin ella todo el juego sigue disponible.
@@ -49,6 +59,10 @@ class Cuenta extends ChangeNotifier {
 
   /// Última oportunidad de guardar antes de cerrar la sesión.
   Future<void> Function()? antesDeSalir;
+
+  /// Borra los datos de la nube y luego ejecuta la acción, que elimina la
+  /// cuenta. En ese orden: sin cuenta ya no habría permiso para borrarlos.
+  Future<void> Function(Future<void> Function() eliminarCuenta)? alEliminar;
 
   bool get disponible => _proveedor != null;
   bool get admiteGoogle => _proveedor?.admiteGoogle ?? false;
@@ -91,6 +105,18 @@ class Cuenta extends ChangeNotifier {
             ?.call()
             .timeout(const Duration(seconds: 5), onTimeout: () {});
         await p.salir();
+      });
+
+  /// Elimina la cuenta y su progreso en la nube. El de este dispositivo queda.
+  Future<void> eliminar([String? clave]) => _hacer((p) async {
+        await p.confirmar(clave);
+        Future<void> borrarCuenta() async {
+          await p.eliminar();
+          usuario = null;
+        }
+
+        final conDatos = alEliminar;
+        await (conDatos == null ? borrarCuenta() : conDatos(borrarCuenta));
       });
 
   Future<void> _hacer(Future<void> Function(ProveedorCuenta p) accion) async {

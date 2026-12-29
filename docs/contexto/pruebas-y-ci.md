@@ -41,6 +41,11 @@ flutter test --coverage # cobertura en coverage/lcov.info
 Para que GitHub impida fusionar con pruebas en rojo hay que marcar esos trabajos
 como obligatorios en *Settings → Branches*.
 
+## Reglas de Firestore
+
+El trabajo **Reglas de Firestore** prueba `firestore.rules` con el emulador. Solo
+corre en GitHub; en local, ver [login](login.md#probar-las-reglas).
+
 ## Servidor
 
 `server/test/servidor_test.dart` está vacío. La validación lo avisa y sigue; en

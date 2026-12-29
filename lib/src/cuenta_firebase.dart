@@ -30,6 +30,7 @@ class CuentaFirebase implements ProveedorCuenta {
           correo: u.email,
           foto: fotoSegura(u.photoURL),
           correoVerificado: u.emailVerified,
+          conClave: u.providerData.any((p) => p.providerId == 'password'),
         ));
 
   /// La ventana de Google solo existe en la web.
@@ -74,6 +75,31 @@ class CuentaFirebase implements ProveedorCuenta {
   @override
   Future<void> salir() => _traducir(_auth.signOut);
 
+  User get _actual =>
+      _auth.currentUser ??
+      (throw const ErrorCuenta('Vuelve a iniciar sesión e inténtalo.'));
+
+  @override
+  Future<void> confirmar(String? clave) => _traducir(() async {
+        final u = _actual;
+        if (clave == null) {
+          await u.reauthenticateWithPopup(GoogleAuthProvider());
+          return;
+        }
+        try {
+          await u.reauthenticateWithCredential(EmailAuthProvider.credential(
+              email: u.email ?? '', password: clave));
+        } on FirebaseAuthException catch (e) {
+          if (e.code == 'invalid-credential' || e.code == 'wrong-password') {
+            throw const ErrorCuenta('La contraseña no es correcta.');
+          }
+          rethrow;
+        }
+      });
+
+  @override
+  Future<void> eliminar() => _traducir(() => _actual.delete());
+
   Future<void> _traducir(Future<void> Function() accion) async {
     try {
       await accion();
@@ -98,6 +124,8 @@ String mensajeDeError(String codigo) => switch (codigo) {
       'weak-password' => 'La contraseña es demasiado débil.',
       'account-exists-with-different-credential' =>
         'Ese correo ya usa otra forma de entrar.',
+      'user-mismatch' => 'Elige la misma cuenta con la que has entrado.',
+      'requires-recent-login' => 'Vuelve a iniciar sesión e inténtalo.',
       'user-disabled' => 'Esta cuenta está desactivada.',
       'too-many-requests' =>
         'Demasiados intentos. Espera unos minutos y prueba de nuevo.',

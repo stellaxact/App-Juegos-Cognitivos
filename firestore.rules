@@ -19,6 +19,14 @@ service cloud.firestore {
           && numero(d, 'xp', 1000000000)
           && numero(d, 'monedas', 1000000000)
           && numero(d, 'racha', 1000000000)
+          && numero(d, 'rapidas', 1000000000)
+          && numero(d, 'relampago', 1000000000)
+          && numero(d, 'ultimoDia', 1000000000)
+          && numero(d, 'diaGanado', 1000000000)
+          && numero(d, 'ganadoHoy', 1000000000)
+          && numero(d, 'diaAnuncio', 1000000000)
+          && numero(d, 'anunciosHoy', 1000000000)
+          && numero(d, 'diaAzar', 1000000000)
           && d.niveles is map && d.niveles.size() <= 100
           && d.equipado is map && d.equipado.size() <= 50
           && d.retos is list && d.retos.size() <= 500

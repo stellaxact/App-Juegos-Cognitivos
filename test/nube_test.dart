@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 import 'package:app_juego_cognitivo/src/avatar.dart';
 import 'package:app_juego_cognitivo/src/cuenta.dart';
 import 'package:app_juego_cognitivo/src/cuenta_firebase.dart';
@@ -30,7 +31,15 @@ class AlmacenFalso implements AlmacenNube {
     }
     if (pierdeRespuesta) throw TimeoutException('respuesta perdida');
   }
+
+  @override
+  Future<void> borrar(String uid) async {
+    if (sinRed) throw StateError('sin red');
+    docs.remove(uid);
+  }
 }
+
+class _Fallo implements Exception {}
 
 class ProveedorFalso implements ProveedorCuenta {
   final c = StreamController<Usuario?>.broadcast(sync: true);
@@ -48,6 +57,16 @@ class ProveedorFalso implements ProveedorCuenta {
   Future<void> crearConCorreo(String correo, String clave) async {}
   @override
   Future<void> recuperarClave(String correo) async {}
+  @override
+  Future<void> confirmar(String? clave) async {}
+  bool fallaEliminar = false;
+  int eliminadas = 0;
+  @override
+  Future<void> eliminar() async {
+    if (fallaEliminar) throw _Fallo();
+    eliminadas++;
+    c.add(null);
+  }
 }
 
 void main() {
@@ -112,6 +131,13 @@ void main() {
       expect(r['retos'], ['a']);
       expect(r.containsKey('clave rara'), isFalse);
     });
+  });
+
+  test('las reglas de Firestore admiten todo lo que se guarda', () {
+    final reglas = File('firestore.rules').readAsStringSync();
+    for (final campo in [...normalizar(const {}).keys, 'envios', 'actualizado']) {
+      expect(reglas, contains("'$campo'"), reason: 'falta $campo');
+    }
   });
 
   group('sincronización', () {
@@ -240,6 +266,73 @@ void main() {
       await cuenta.salir();
       expect(almacen.docs['ana']!['monedas'], 2);
       expect(nube.estado, EstadoNube.inactiva);
+    });
+  });
+
+  group('eliminar la cuenta', () {
+    late AlmacenFalso almacen;
+    late ProveedorFalso proveedor;
+
+    setUp(() async {
+      SharedPreferences.setMockInitialValues({});
+      await progreso.cargar();
+      proveedor = ProveedorFalso();
+      almacen = AlmacenFalso();
+      cuenta.usar(proveedor);
+      nube.usar(almacen);
+      await progreso.reclamarAnuncio();
+      proveedor.c.add(const Usuario(id: 'ana'));
+      await nube.sincronizar();
+      expect(almacen.docs, contains('ana'));
+    });
+    tearDown(() {
+      nube.usar(null);
+      cuenta.usar(null);
+    });
+
+    test('borra la nube y la cuenta, y deja lo del dispositivo', () async {
+      await cuenta.eliminar();
+      await nube.sincronizar();
+      expect(almacen.docs, isEmpty);
+      expect(proveedor.eliminadas, 1);
+      expect(cuenta.usuario, isNull);
+      expect(nube.estado, EstadoNube.inactiva);
+      expect(progreso.monedas, 2);
+      final p = await SharedPreferences.getInstance();
+      expect(p.getKeys().where((k) => k.startsWith('nube_')), isEmpty);
+    });
+
+    test('si no se puede borrar la nube, la cuenta sigue', () async {
+      almacen.sinRed = true;
+      await expectLater(cuenta.eliminar(), throwsA(isA<ErrorCuenta>()));
+      expect(proveedor.eliminadas, 0);
+      expect(cuenta.usuario, isNotNull);
+      expect(almacen.docs, contains('ana'));
+    });
+
+    test('si falla la cuenta, su progreso vuelve a la nube', () async {
+      proveedor.fallaEliminar = true;
+      await expectLater(cuenta.eliminar(), throwsA(isA<ErrorCuenta>()));
+      await nube.sincronizar();
+      expect(almacen.docs['ana']!['monedas'], 2);
+    });
+
+    test('lo pendiente de otra cuenta del equipo no se pierde', () async {
+      proveedor.c.add(const Usuario(id: 'beto'));
+      await nube.sincronizar();
+      almacen.sinRed = true;
+      for (var i = 0; i < 3; i++) {
+        await progreso.reclamarAnuncio();
+      }
+      await nube.sincronizar();
+      almacen.sinRed = false;
+      proveedor.c.add(const Usuario(id: 'ana'));
+      await nube.sincronizar();
+      await cuenta.eliminar();
+      proveedor.c.add(const Usuario(id: 'beto'));
+      await nube.sincronizar();
+      expect(almacen.docs['beto']!['monedas'], 6);
+      expect(progreso.monedas, 6);
     });
   });
 

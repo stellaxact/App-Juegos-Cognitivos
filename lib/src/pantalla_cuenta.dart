@@ -110,6 +110,14 @@ class _PantallaCuentaEstado extends State<PantallaCuenta> {
         'Si ese correo tiene cuenta, recibirás un enlace para cambiarla.');
   }
 
+  Future<void> _eliminar(Usuario u) async {
+    final clave = await showDialog<String>(
+        context: context, builder: (_) => _DialogoEliminar(conClave: u.conClave));
+    if (clave == null || !mounted) return;
+    await _probar(() => cuenta.eliminar(u.conClave ? clave : null),
+        'Cuenta eliminada. Tu progreso sigue en este dispositivo.');
+  }
+
   @override
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(title: const Text('Tu cuenta')),
@@ -175,6 +183,13 @@ class _PantallaCuentaEstado extends State<PantallaCuenta> {
           onPressed: cuenta.ocupada ? null : () => _probar(cuenta.salir),
           icon: const Icon(Icons.logout_rounded),
           label: const Text('Cerrar sesión'),
+        ),
+        const SizedBox(height: 8),
+        TextButton(
+          onPressed: cuenta.ocupada ? null : () => _eliminar(u),
+          style: TextButton.styleFrom(
+              foregroundColor: Theme.of(context).colorScheme.error),
+          child: const Text('Eliminar cuenta'),
         ),
       ];
 
@@ -259,4 +274,64 @@ class _PantallaCuentaEstado extends State<PantallaCuenta> {
             child: const Text('Olvidé mi contraseña'),
           ),
       ];
+}
+
+/// Devuelve la contraseña (vacía si se entra con Google) o null si se cancela.
+class _DialogoEliminar extends StatefulWidget {
+  const _DialogoEliminar({required this.conClave});
+  final bool conClave;
+  @override
+  State<_DialogoEliminar> createState() => _DialogoEliminarEstado();
+}
+
+class _DialogoEliminarEstado extends State<_DialogoEliminar> {
+  final _clave = TextEditingController();
+
+  @override
+  void dispose() {
+    _clave.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+        scrollable: true,
+        title: const Text('¿Eliminar tu cuenta?'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('Se borrarán para siempre tu cuenta y el progreso '
+                'guardado en la nube. No se puede deshacer.\n\n'
+                'El progreso de este dispositivo se queda aquí.'),
+            const SizedBox(height: 16),
+            if (widget.conClave)
+              TextField(
+                controller: _clave,
+                obscureText: true,
+                autofillHints: const [AutofillHints.password],
+                decoration: const InputDecoration(
+                    labelText: 'Escribe tu contraseña para confirmar'),
+                onChanged: (_) => setState(() {}),
+              )
+            else
+              const Text('Google te pedirá confirmar que eres tú.'),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(
+            onPressed: widget.conClave && _clave.text.isEmpty
+                ? null
+                : () => Navigator.pop(context, _clave.text),
+            style: FilledButton.styleFrom(
+                backgroundColor: Theme.of(context).colorScheme.error,
+                foregroundColor: Theme.of(context).colorScheme.onError),
+            child: const Text('Eliminar'),
+          ),
+        ],
+      );
 }
