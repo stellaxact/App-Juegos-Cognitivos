@@ -46,7 +46,8 @@ de internet no impiden jugar.
 
 - Proyecto de Firebase: **Numina**, con el identificador `testeo-77037`, que no
   se puede cambiar.
-- Correo y contraseña: activado. Google: falta activarlo y elegir el correo de
-  asistencia.
+- Correo y contraseña, y Google: activados. Nombre público: Númina. El correo de
+  asistencia, visible para los jugadores, se cambia en la configuración del
+  proyecto.
 - Si tras añadir un paquete la web avisa de `channel-error`, es caché antigua:
   ejecutar `flutter clean` y volver a compilar.
