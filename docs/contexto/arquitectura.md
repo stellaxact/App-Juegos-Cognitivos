@@ -14,17 +14,34 @@ lib/src/anuncios.dart    Anuncio simulado de 5 s
 lib/src/desbloqueos.dart Diálogos de desbloqueo
 lib/src/tienda.dart      Avatares, tableros y marcos
 lib/src/comunidad.dart   Top mundial y ajedrez 1 vs 1
+lib/src/cuenta*.dart     Login opcional con Firebase (global `cuenta`)
+lib/src/nube*.dart       Copia del progreso en Firestore (global `nube`)
+lib/src/fusion.dart      Une el progreso del dispositivo con el de la nube
+lib/src/avatar.dart      Foto de Google o avatar de la tienda
 lib/src/widgets.dart     Marco, botones, tarjetas y terminar()
 lib/src/juegos/          Un archivo por juego; `*_motor.dart` es lógica pura
 shared/                  Paquete numina_ajedrez: reglas, bots y puzzles
 server/                  VACÍO (solo pubspec)
+firestore.rules          Quién puede leer y escribir cada documento
+reglas/                  Pruebas de esas reglas con el emulador
 ```
 
 ## Estado
 
-`progreso` y `servicio` son `ChangeNotifier` globales. Las pantallas los
+`progreso`, `servicio`, `cuenta` y `nube` son `ChangeNotifier` globales. Las pantallas los
 escuchan con `ListenableBuilder`. Las partidas guardan su estado en su `State` y
 no se conservan al salir.
+
+## Cuenta y nube
+
+1. `main` abre la app y después inicia Firebase; si falla, se juega sin login.
+2. `cuenta` avisa de quién ha entrado y `nube` se activa con ese jugador.
+3. Cada cambio de `progreso` se guarda en el dispositivo y, unos segundos
+   después, `nube` lo une con Firestore mediante `fusion.dart`.
+
+`cuenta.dart` y `nube.dart` no conocen Firebase: usan las interfaces
+`ProveedorCuenta` y `AlmacenNube`, que en las pruebas son falsas. Más en
+[login.md](login.md). Esta cuenta es independiente de la anónima de `servicio`.
 
 ## Flujo de una partida
 

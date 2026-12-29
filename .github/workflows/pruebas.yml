@@ -37,6 +37,21 @@ jobs:
       - run: flutter pub get --enforce-lockfile
       - run: ${{ matrix.orden }}
 
+  reglas:
+    name: Reglas de Firestore
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: reglas
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - run: npm ci --no-audit --no-fund
+      # El emulador necesita Java 21, que ya viene en la máquina de GitHub.
+      - run: JAVA_HOME="$JAVA_HOME_21_X64" PATH="$JAVA_HOME_21_X64/bin:$PATH" npm test
+
   servidor:
     name: Servidor
     runs-on: ubuntu-latest

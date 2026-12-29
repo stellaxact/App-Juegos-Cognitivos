@@ -1,4 +1,6 @@
 analyzer:
+  exclude:
+    - reglas/**
   language:
     strict-casts: true
     strict-inference: true

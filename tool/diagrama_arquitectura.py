@@ -8,7 +8,7 @@ from html import escape
 
 random.seed(7)
 TINTA, ACENTO, GRIS = "#1e1e1e", "#6d4aff", "#8a8a94"
-ANCHO, ALTO = 1240, 760
+ANCHO, ALTO = 1240, 1015
 W, H = 210, 136  # tamaño de las cajas
 out = []
 
@@ -73,7 +73,7 @@ def caja(cx, cy, titulo, sub, icono, acento=False, pendiente=False):
                    f'text-anchor="middle"{halo}>{escape(t)}</text>')
 
 
-def flecha(x1, y1, x2, y2, rotulo="", curva=0, pos=.5, dx=0, dy=0, pendiente=False):
+def flecha(x1, y1, x2, y2, rotulo="", curva=0, pos=.5, dx=0, dy=0, pendiente=False, doble=False):
     largo = math.hypot(x2 - x1, y2 - y1)
     cx = (x1 + x2) / 2 - (y2 - y1) / largo * curva
     cy = (y1 + y2) / 2 + (x2 - x1) / largo * curva
@@ -81,9 +81,10 @@ def flecha(x1, y1, x2, y2, rotulo="", curva=0, pos=.5, dx=0, dy=0, pendiente=Fal
     for _ in range(2):
         trazo(f"M{x1+j():.1f} {y1+j():.1f}Q{cx+j(2):.1f} {cy+j(2):.1f} {x2:.1f} {y2:.1f}", color, 1.8,
               'stroke-dasharray="8 7"' if pendiente else "")
-    a = math.atan2(y2 - cy, x2 - cx)
-    for g in (-.45, .45):
-        linea(x2, y2, x2 - 15 * math.cos(a + g), y2 - 15 * math.sin(a + g), color, 1.9, n=.6)
+    for px, py in ((x2, y2), (x1, y1))[:2 if doble else 1]:
+        a = math.atan2(py - cy, px - cx)
+        for g in (-.45, .45):
+            linea(px, py, px - 15 * math.cos(a + g), py - 15 * math.sin(a + g), color, 1.9, n=.6)
     if rotulo:
         t = pos
         bx = (1 - t) ** 2 * x1 + 2 * t * (1 - t) * cx + t * t * x2 + dx
@@ -159,9 +160,27 @@ def i_nube(x, y, c):
           f"Q{x+15} {y-15} {x+15} {y-6}Q{x+29} {y-7} {x+29} {y+4}Q{x+28} {y+13} {x+17} {y+13}Z", c, 1.9)
 
 
+def i_persona(x, y, c):
+    elipse(x, y-9, 9, 9, c, 1.8)
+    trazo(f"M{x-19} {y+18}Q{x-19} {y+4} {x} {y+4}Q{x+19} {y+4} {x+19} {y+18}Z", c, 1.8)
+
+
+def i_llama(x, y, c):
+    trazo(f"M{x-2} {y-23}Q{x+17} {y-7} {x+16} {y+6}Q{x+15} {y+20} {x} {y+20}Q{x-16} {y+20} {x-16} {y+5}"
+          f"Q{x-15} {y-3} {x-9} {y-9}Q{x-6} {y-2} {x-2} {y-3}Q{x+2} {y-12} {x-2} {y-23}Z", c, 1.9)
+    trazo(f"M{x-6} {y+19}Q{x-8} {y+9} {x+1} {y+3}Q{x+9} {y+11} {x+6} {y+19}", c, 1.6)
+
+
+def i_servidor(x, y, c):
+    for k in (-18, 2):
+        poli([(x-23, y+k), (x+23, y+k), (x+23, y+k+16), (x-23, y+k+16)], c, 1.7, True)
+        elipse(x-15, y+k+8, 2, 2, c)
+        linea(x-3, y+k+8, x+16, y+k+8, c, 1.5, pasadas=1, n=.4)
+
+
 # Dibujo -------------------------------------------------------------------
 C1, C2, C3, C4 = 135, 445, 775, 1105
-F1, F2, F3 = 200, 415, 630
+F0, F1, F2, F3 = 240, 455, 670, 885
 out.append(f'<text x="{ANCHO/2}" y="66" font-size="38" font-weight="800" text-anchor="middle" fill="{TINTA}">'
            f'Arquitectura de <tspan fill="{ACENTO}">Númina</tspan></text>')
 
@@ -170,6 +189,9 @@ trazo(f"M{C1-24} {F1+12}Q{C1-24} {F1-18} {C1} {F1-18}Q{C1+24} {F1-18} {C1+24} {F
 texto(C1, F1+38, "Jugador", 17, peso=700)
 flecha(C1, F1+52, C1, F2-H/2-8, "toca y juega", pos=.42)
 
+caja(C2, F0, "Cuenta", "opcional: Google o correo", i_persona)
+caja(C3, F0, "Sincronización", "dispositivo y nube", i_nube)
+caja(C4, F0, "Firebase", "cuentas y Firestore", i_llama)
 caja(C1, F2, "Pantallas", "web y Windows", i_ventana)
 caja(C2, F1, "Tienda y anuncios", "adornos y desbloqueos", i_monedas)
 caja(C2, F2, "14 juegos", "20 niveles y 51 retos", i_mando, acento=True)
@@ -178,9 +200,14 @@ caja(C3, F1, "Progreso", "XP, niveles, monedas", i_estrella, acento=True)
 caja(C3, F2, "Motor de ajedrez", "reglas, bots, puzzles", i_peon)
 caja(C3, F3, "Conexión", "cuenta anónima", i_senal)
 caja(C4, F1, "Datos guardados", "en el dispositivo", i_disco)
-caja(C4, F3, "Servidor", "pendiente", i_nube, pendiente=True)
+caja(C4, F3, "Servidor", "pendiente", i_servidor, pendiente=True)
 
 m = W / 2 + 8
+flecha(C1+m, F2-52, C2-m, F0+34, curva=-14)
+flecha(C2+60, F0-H/2-8, C4-60, F0-H/2-8, "inicia sesión", curva=-62)
+flecha(C2+m, F0, C3-m, F0, "jugador", dy=-12)
+flecha(C3+m, F0, C4-m, F0, "guarda", dy=-12, doble=True)
+flecha(C3, F1-H/2-8, C3, F0+H/2+8, "copia y recupera", doble=True, dy=5)
 flecha(C1+m, F2-32, C2-m, F1+30, curva=-18)
 flecha(C1+m, F2, C2-m, F2)
 flecha(C1+m, F2+32, C2-m, F3-30, curva=18)

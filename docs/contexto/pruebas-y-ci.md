@@ -19,6 +19,8 @@ flutter test --coverage # cobertura en coverage/lcov.info
 | `pantallas_juegos_test` | Los 14 juegos en móvil y escritorio (niveles 1, 10 y 20) y partidas ganadas |
 | `logica_juegos_test` | Retos superables, Sudokus únicos, economía, anuncios y regresiones |
 | `servicio_test` | Conexión, mensajes no válidos, desconexión y tablero 1 vs 1 |
+| `cuenta_test` | Login con un proveedor falso: Google, correo, errores y Firebase caído |
+| `nube_test` | Unión de progresos, sincronización, varias cuentas, borrado y foto |
 | `comunidad_test`, `desbloqueos_test`, `navegacion_test`, `retos_test` | Recorridos por la interfaz |
 | `nerdle_test`, `regresion_test`, `widget_test` | Ecuación, acertijos, cálculo, pistas y tableros |
 
@@ -34,11 +36,16 @@ flutter test --coverage # cobertura en coverage/lcov.info
    ```
 
 2. **En GitHub:** `.github/workflows/pruebas.yml` se ejecuta en cada push y pull
-   request. Lanza en paralelo análisis, tests, compilación web y servidor, con
+   request. Lanza en paralelo análisis, tests, compilación web, reglas y servidor, con
    Flutter 3.44.6 y las acciones fijadas por SHA.
 
 Para que GitHub impida fusionar con pruebas en rojo hay que marcar esos trabajos
 como obligatorios en *Settings → Branches*.
+
+## Reglas de Firestore
+
+El trabajo **Reglas de Firestore** prueba `firestore.rules` con el emulador. Solo
+corre en GitHub; en local, ver [login](login.md#probar-las-reglas).
 
 ## Servidor
 
