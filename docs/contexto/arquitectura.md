@@ -14,6 +14,7 @@ lib/src/anuncios.dart    Anuncio simulado de 5 s
 lib/src/desbloqueos.dart Diálogos de desbloqueo
 lib/src/tienda.dart      Avatares, tableros y marcos
 lib/src/comunidad.dart   Top mundial y ajedrez 1 vs 1
+lib/src/cuenta*.dart     Login opcional con Firebase (ver login.md)
 lib/src/widgets.dart     Marco, botones, tarjetas y terminar()
 lib/src/juegos/          Un archivo por juego; `*_motor.dart` es lógica pura
 shared/                  Paquete numina_ajedrez: reglas, bots y puzzles

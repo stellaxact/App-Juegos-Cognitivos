@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'theme.dart';
 import 'src/barra.dart';
@@ -7,6 +8,9 @@ import 'src/progreso.dart';
 import 'src/desbloqueos.dart';
 import 'src/servicio.dart';
 import 'src/comunidad.dart';
+import 'src/cuenta.dart';
+import 'src/cuenta_firebase.dart';
+import 'src/pantalla_cuenta.dart';
 import 'src/ganar_monedas.dart';
 import 'src/widgets.dart';
 import 'src/retos.dart';
@@ -30,6 +34,8 @@ void main() async {
   await progreso.cargar();
   await servicio.iniciar();
   runApp(const App());
+  // Sin esperar: la app debe abrir igual sin internet o sin Firebase.
+  unawaited(cuenta.iniciar(crearProveedorFirebase));
 }
 
 class App extends StatelessWidget {
@@ -1080,6 +1086,32 @@ class _InicioEstado extends State<Inicio> {
         const SizedBox(height: 16),
         _logros(),
         const SizedBox(height: 16),
+        ListenableBuilder(
+          listenable: cuenta,
+          builder: (context, _) {
+            if (!cuenta.disponible) return const SizedBox.shrink();
+            final u = cuenta.usuario;
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: ListTile(
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14)),
+                tileColor: TemaApp.superficie,
+                leading: const Icon(Icons.account_circle_rounded,
+                    color: TemaApp.acentoClaro),
+                title: Text(u == null ? 'Iniciar sesión' : 'Tu cuenta'),
+                subtitle: Text(u == null
+                    ? 'Opcional, con Google o correo'
+                    : u.correo ?? 'Sesión iniciada'),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute<void>(
+                        builder: (_) => const PantallaCuenta())),
+              ),
+            );
+          },
+        ),
         Boton(
             'Abrir la tienda',
             () => Navigator.push(context,

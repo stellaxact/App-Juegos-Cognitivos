@@ -6,6 +6,7 @@ Punto de entrada para personas y asistentes. Leer esto antes de cambiar nada.
 | --- | --- |
 | [arquitectura.md](arquitectura.md) | Capas, archivos, flujos y puntos delicados |
 | [modelos.md](modelos.md) | Clases, claves guardadas, economía y mensajes de red |
+| [login.md](login.md) | Login con Google y correo, y cómo configurar Firebase |
 | [pruebas-y-ci.md](pruebas-y-ci.md) | Qué se prueba, cómo y qué se valida al subir cambios |
 | [auditoria-2026-12-28.md](auditoria-2026-12-28.md) | Fallos corregidos y pendientes |
 | [../ESPEC.md](../ESPEC.md) | Especificación del producto |

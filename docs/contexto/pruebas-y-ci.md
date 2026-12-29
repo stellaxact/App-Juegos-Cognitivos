@@ -19,6 +19,7 @@ flutter test --coverage # cobertura en coverage/lcov.info
 | `pantallas_juegos_test` | Los 14 juegos en móvil y escritorio (niveles 1, 10 y 20) y partidas ganadas |
 | `logica_juegos_test` | Retos superables, Sudokus únicos, economía, anuncios y regresiones |
 | `servicio_test` | Conexión, mensajes no válidos, desconexión y tablero 1 vs 1 |
+| `cuenta_test` | Login con un proveedor falso: Google, correo, errores y Firebase caído |
 | `comunidad_test`, `desbloqueos_test`, `navegacion_test`, `retos_test` | Recorridos por la interfaz |
 | `nerdle_test`, `regresion_test`, `widget_test` | Ecuación, acertijos, cálculo, pistas y tableros |
 

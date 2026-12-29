@@ -1,0 +1,220 @@
+import 'package:flutter/material.dart';
+import 'package:app_juego_cognitivo/theme.dart';
+import 'cuenta.dart';
+
+/// Iniciar sesión, crear cuenta o ver la sesión actual.
+class PantallaCuenta extends StatefulWidget {
+  const PantallaCuenta({super.key});
+  @override
+  State<PantallaCuenta> createState() => _PantallaCuentaEstado();
+}
+
+class _PantallaCuentaEstado extends State<PantallaCuenta> {
+  final _form = GlobalKey<FormState>();
+  final _correo = TextEditingController();
+  final _clave = TextEditingController();
+  bool _creando = false;
+  bool _oculta = true;
+  String? _aviso;
+  bool _esError = false;
+
+  @override
+  void dispose() {
+    _correo.dispose();
+    _clave.dispose();
+    super.dispose();
+  }
+
+  static String? _validarCorreo(String? v) =>
+      RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch((v ?? '').trim())
+          ? null
+          : 'Escribe un correo válido';
+
+  String? _validarClave(String? v) {
+    if ((v ?? '').isEmpty) return 'Escribe tu contraseña';
+    if (_creando && v!.length < 8) return 'Usa al menos 8 caracteres';
+    return null;
+  }
+
+  Future<void> _probar(Future<void> Function() accion, [String? exito]) async {
+    setState(() => _aviso = null);
+    try {
+      await accion();
+      if (!mounted) return;
+      _clave.clear();
+      setState(() {
+        _aviso = exito;
+        _esError = false;
+      });
+    } on ErrorCuenta catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _aviso = e.mensaje;
+        _esError = true;
+      });
+    }
+  }
+
+  void _enviar() {
+    if (!_form.currentState!.validate()) return;
+    if (_creando) {
+      _probar(() => cuenta.crearConCorreo(_correo.text, _clave.text),
+          'Cuenta creada. Te enviamos un correo para verificarla.');
+    } else {
+      _probar(() => cuenta.entrarConCorreo(_correo.text, _clave.text));
+    }
+  }
+
+  void _recuperar() {
+    final error = _validarCorreo(_correo.text);
+    if (error != null) {
+      setState(() {
+        _aviso = 'Escribe arriba tu correo para recuperar la contraseña.';
+        _esError = true;
+      });
+      return;
+    }
+    _probar(() => cuenta.recuperarClave(_correo.text),
+        'Si ese correo tiene cuenta, recibirás un enlace para cambiarla.');
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        appBar: AppBar(title: const Text('Tu cuenta')),
+        body: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 440),
+            child: ListenableBuilder(
+              listenable: cuenta,
+              builder: (context, _) => ListView(
+                padding: const EdgeInsets.all(20),
+                shrinkWrap: true,
+                children: [
+                  if (cuenta.ocupada) const LinearProgressIndicator(),
+                  if (_aviso != null) _cajaAviso(),
+                  if (cuenta.usuario case final u?)
+                    ..._sesion(u)
+                  else
+                    ..._acceso(),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+
+  Widget _cajaAviso() => Semantics(
+        liveRegion: true,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 12),
+          child: Text(
+            _aviso!,
+            style: TextStyle(
+                color: _esError
+                    ? Theme.of(context).colorScheme.error
+                    : TemaApp.acentoClaro),
+          ),
+        ),
+      );
+
+  List<Widget> _sesion(Usuario u) => [
+        ListTile(
+          leading: const Icon(Icons.account_circle_rounded, size: 40),
+          title: Text(u.nombre ?? u.correo ?? 'Sesión iniciada'),
+          subtitle: Text([
+            if (u.nombre != null && u.correo != null) u.correo!,
+            if (!u.correoVerificado) 'Correo sin verificar',
+          ].join('\n')),
+        ),
+        const SizedBox(height: 12),
+        const Text('Por ahora tu progreso se guarda solo en este dispositivo.'),
+        const SizedBox(height: 16),
+        OutlinedButton.icon(
+          onPressed: cuenta.ocupada ? null : () => _probar(cuenta.salir),
+          icon: const Icon(Icons.logout_rounded),
+          label: const Text('Cerrar sesión'),
+        ),
+      ];
+
+  List<Widget> _acceso() => [
+        Text(_creando ? 'Crea tu cuenta' : 'Inicia sesión',
+            style: Theme.of(context).textTheme.headlineSmall),
+        const SizedBox(height: 4),
+        const Text('Es opcional: puedes seguir jugando sin cuenta.'),
+        const SizedBox(height: 20),
+        if (cuenta.admiteGoogle) ...[
+          FilledButton.icon(
+            onPressed:
+                cuenta.ocupada ? null : () => _probar(cuenta.entrarConGoogle),
+            style: FilledButton.styleFrom(
+                backgroundColor: Colors.white,
+                foregroundColor: const Color(0xFF1F1F1F),
+                minimumSize: const Size.fromHeight(48)),
+            icon: const Text('G',
+                style: TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w800,
+                    color: Color(0xFF4285F4))),
+            label: const Text('Continuar con Google'),
+          ),
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 16),
+            child: Text('o con tu correo', textAlign: TextAlign.center),
+          ),
+        ],
+        Form(
+          key: _form,
+          child: AutofillGroup(
+            child: Column(children: [
+              TextFormField(
+                controller: _correo,
+                decoration: const InputDecoration(labelText: 'Correo'),
+                keyboardType: TextInputType.emailAddress,
+                autocorrect: false,
+                autofillHints: const [AutofillHints.email],
+                validator: _validarCorreo,
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: _clave,
+                obscureText: _oculta,
+                decoration: InputDecoration(
+                  labelText: 'Contraseña',
+                  suffixIcon: IconButton(
+                    tooltip: _oculta ? 'Mostrar' : 'Ocultar',
+                    onPressed: () => setState(() => _oculta = !_oculta),
+                    icon: Icon(_oculta
+                        ? Icons.visibility_rounded
+                        : Icons.visibility_off_rounded),
+                  ),
+                ),
+                autofillHints: [
+                  _creando ? AutofillHints.newPassword : AutofillHints.password
+                ],
+                validator: _validarClave,
+                onFieldSubmitted: (_) => _enviar(),
+              ),
+            ]),
+          ),
+        ),
+        const SizedBox(height: 16),
+        FilledButton(
+          onPressed: cuenta.ocupada ? null : _enviar,
+          style:
+              FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+          child: Text(_creando ? 'Crear cuenta' : 'Entrar'),
+        ),
+        TextButton(
+          onPressed: () => setState(() {
+            _creando = !_creando;
+            _aviso = null;
+          }),
+          child: Text(_creando ? 'Ya tengo cuenta' : 'Crear una cuenta nueva'),
+        ),
+        if (!_creando)
+          TextButton(
+            onPressed: cuenta.ocupada ? null : _recuperar,
+            child: const Text('Olvidé mi contraseña'),
+          ),
+      ];
+}

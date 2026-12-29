@@ -1,0 +1,105 @@
+import 'dart:async';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:flutter/foundation.dart';
+import 'cuenta.dart';
+import 'firebase_config.dart';
+
+/// Null si Firebase no está configurado.
+Future<ProveedorCuenta?> crearProveedorFirebase() async {
+  final opciones = opcionesFirebase;
+  if (opciones == null) return null;
+  await Firebase.initializeApp(options: opciones);
+  return CuentaFirebase(FirebaseAuth.instance);
+}
+
+class CuentaFirebase implements ProveedorCuenta {
+  CuentaFirebase(this._auth);
+  final FirebaseAuth _auth;
+
+  @override
+  Stream<Usuario?> get cambios => _auth.userChanges().map((u) => u == null
+      ? null
+      : Usuario(
+          id: u.uid,
+          nombre: u.displayName,
+          correo: u.email,
+          correoVerificado: u.emailVerified,
+        ));
+
+  /// La ventana de Google solo existe en la web.
+  @override
+  bool get admiteGoogle => kIsWeb;
+
+  @override
+  Future<void> entrarConGoogle() => _traducir(() async {
+        final google = GoogleAuthProvider()
+          ..setCustomParameters({'prompt': 'select_account'});
+        await _auth.signInWithPopup(google);
+      });
+
+  @override
+  Future<void> entrarConCorreo(String correo, String clave) =>
+      _traducir(() => _auth.signInWithEmailAndPassword(
+          email: correo, password: clave));
+
+  @override
+  Future<void> crearConCorreo(String correo, String clave) =>
+      _traducir(() async {
+        final c = await _auth.createUserWithEmailAndPassword(
+            email: correo, password: clave);
+        // La cuenta ya existe aunque falle el envío del correo.
+        try {
+          await c.user?.sendEmailVerification();
+        } on FirebaseAuthException catch (e) {
+          debugPrint('No se envió la verificación: ${e.code}');
+        }
+      });
+
+  @override
+  Future<void> recuperarClave(String correo) => _traducir(() async {
+        try {
+          await _auth.sendPasswordResetEmail(email: correo);
+        } on FirebaseAuthException catch (e) {
+          // No revelar si un correo tiene cuenta.
+          if (e.code != 'user-not-found') rethrow;
+        }
+      });
+
+  @override
+  Future<void> salir() => _traducir(_auth.signOut);
+
+  Future<void> _traducir(Future<void> Function() accion) async {
+    try {
+      await accion();
+    } on FirebaseAuthException catch (e) {
+      throw ErrorCuenta(mensajeDeError(e.code));
+    }
+  }
+}
+
+String mensajeDeError(String codigo) => switch (codigo) {
+      'invalid-credential' ||
+      'wrong-password' ||
+      'user-not-found' =>
+        'Correo o contraseña incorrectos.',
+      'invalid-email' => 'Ese correo no es válido.',
+      'email-already-in-use' =>
+        'Ese correo ya tiene cuenta. Prueba a iniciar sesión.',
+      'weak-password' => 'La contraseña es demasiado débil.',
+      'account-exists-with-different-credential' =>
+        'Ese correo ya usa otra forma de entrar.',
+      'user-disabled' => 'Esta cuenta está desactivada.',
+      'too-many-requests' =>
+        'Demasiados intentos. Espera unos minutos y prueba de nuevo.',
+      'network-request-failed' => 'No hay conexión a internet.',
+      'popup-closed-by-user' ||
+      'cancelled-popup-request' =>
+        'Cerraste la ventana de Google antes de terminar.',
+      'popup-blocked' =>
+        'El navegador bloqueó la ventana de Google. Permítela e inténtalo.',
+      'operation-not-allowed' ||
+      'unauthorized-domain' =>
+        'Esta forma de entrar no está activada.',
+      _ => 'No se pudo completar. Inténtalo de nuevo.',
+    };

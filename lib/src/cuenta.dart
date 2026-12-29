@@ -1,0 +1,102 @@
+import 'dart:async';
+import 'package:flutter/foundation.dart';
+
+final cuenta = Cuenta();
+
+class Usuario {
+  const Usuario({
+    required this.id,
+    this.nombre,
+    this.correo,
+    this.correoVerificado = false,
+  });
+
+  final String id;
+  final String? nombre;
+  final String? correo;
+  final bool correoVerificado;
+}
+
+/// Fallo con un mensaje que se puede enseñar al jugador.
+class ErrorCuenta implements Exception {
+  const ErrorCuenta(this.mensaje);
+  final String mensaje;
+}
+
+/// Servicio que identifica al jugador. En la app es Firebase; en las pruebas,
+/// uno falso.
+abstract interface class ProveedorCuenta {
+  /// Emite el usuario actual al suscribirse y en cada cambio.
+  Stream<Usuario?> get cambios;
+  bool get admiteGoogle;
+  Future<void> entrarConGoogle();
+  Future<void> entrarConCorreo(String correo, String clave);
+  Future<void> crearConCorreo(String correo, String clave);
+  Future<void> recuperarClave(String correo);
+  Future<void> salir();
+}
+
+/// Sesión del jugador. Es opcional: sin ella todo el juego sigue disponible.
+class Cuenta extends ChangeNotifier {
+  ProveedorCuenta? _proveedor;
+  StreamSubscription<Usuario?>? _sub;
+  Usuario? usuario;
+  bool ocupada = false;
+
+  bool get disponible => _proveedor != null;
+  bool get admiteGoogle => _proveedor?.admiteGoogle ?? false;
+
+  /// Conecta el proveedor. Si no está configurado o falla, no hay login.
+  Future<void> iniciar(Future<ProveedorCuenta?> Function() crear) async {
+    try {
+      usar(await crear());
+    } catch (e) {
+      debugPrint('Login no disponible: $e');
+      usar(null);
+    }
+  }
+
+  void usar(ProveedorCuenta? proveedor) {
+    _sub?.cancel();
+    _proveedor = proveedor;
+    usuario = null;
+    _sub = proveedor?.cambios.listen((u) {
+      usuario = u;
+      notifyListeners();
+    }, onError: (Object _) {});
+    notifyListeners();
+  }
+
+  Future<void> entrarConGoogle() => _hacer((p) => p.entrarConGoogle());
+
+  Future<void> entrarConCorreo(String correo, String clave) =>
+      _hacer((p) => p.entrarConCorreo(correo.trim(), clave));
+
+  Future<void> crearConCorreo(String correo, String clave) =>
+      _hacer((p) => p.crearConCorreo(correo.trim(), clave));
+
+  Future<void> recuperarClave(String correo) =>
+      _hacer((p) => p.recuperarClave(correo.trim()));
+
+  Future<void> salir() => _hacer((p) => p.salir());
+
+  Future<void> _hacer(Future<void> Function(ProveedorCuenta p) accion) async {
+    final p = _proveedor;
+    if (p == null) {
+      throw const ErrorCuenta('El inicio de sesión no está disponible.');
+    }
+    if (ocupada) return;
+    ocupada = true;
+    notifyListeners();
+    try {
+      await accion(p);
+    } on ErrorCuenta {
+      rethrow;
+    } catch (_) {
+      throw const ErrorCuenta('Algo salió mal. Inténtalo de nuevo.');
+    } finally {
+      ocupada = false;
+      notifyListeners();
+    }
+  }
+}

@@ -136,6 +136,7 @@ Más detalle en [docs/contexto/arquitectura.md](docs/contexto/arquitectura.md).
         tienda.dart                # artículos, desbloqueos, anuncio grande y Top mundial
         servicio.dart              # HTTP/WebSocket, cuenta anónima, sincronización
         comunidad.dart             # Top mundial y Ajedrez 1 vs 1
+        cuenta*.dart               # login opcional con Firebase (docs/contexto/login.md)
         ganar_monedas.dart         # anuncios recompensados
         juegos/                    # motores y pantallas de los 14 juegos
     shared/                        # paquete numina_ajedrez (Dart puro, cliente y servidor)
@@ -173,7 +174,7 @@ compilación (`--dart-define=NUMINA_URL=...`).
     sh tool/validar.sh                      # análisis y pruebas
     git config core.hooksPath .githooks     # activa la validación antes de cada push
 
-82 pruebas del cliente. GitHub Actions repite la validación en cada push y pull
+92 pruebas del cliente. GitHub Actions repite la validación en cada push y pull
 request. Detalle en [docs/contexto/pruebas-y-ci.md](docs/contexto/pruebas-y-ci.md).
 
 ## Contexto del proyecto
