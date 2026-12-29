@@ -9,7 +9,11 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   setUp(() async {
-    SharedPreferences.setMockInitialValues({'ayuda_Ajedrez': true});
+    SharedPreferences.setMockInitialValues({
+      'ayuda_Ajedrez': true,
+      'ayuda_Ecuación': true,
+      'ayuda_Torres de Hanoi': true,
+    });
     await progreso.cargar();
   });
 
@@ -101,16 +105,16 @@ void main() {
     await tester.tap(tarjeta);
     await tester.pumpAndSettle();
 
-    expect(find.text('Desbloquea Ecuación'), findsOneWidget);
-    expect(find.text('Ver anuncio y desbloquear gratis'), findsOneWidget);
-    expect(find.textContaining('Desbloquear con 🪙'), findsOneWidget);
+    expect(find.text('Desbloquear Ecuación'), findsOneWidget);
+    expect(find.widgetWithText(FilledButton, '🪙 20'), findsOneWidget);
 
-    await tester.tap(find.text('Ver anuncio y desbloquear gratis'));
+    await tester.tap(find.text('Ver anuncio'));
     await tester.pumpAndSettle();
     expect(find.text('Anuncio completado'), findsOneWidget);
     await tester.tap(find.text('Anuncio completado'));
     await tester.pumpAndSettle();
     expect(progreso.juegoDesbloqueado('Ecuación'), isTrue);
+    expect(progreso.monedas, 0); // desbloquea, no paga además
 
     await tester.tap(tarjeta);
     await tester.pumpAndSettle();
@@ -129,7 +133,7 @@ void main() {
             titulo: 'Torres de Hanoi · Nivel 7',
             child: Hanoi(7))));
     await tester.pumpAndSettle();
-    expect(find.textContaining('Torre derecha'), findsOneWidget);
+    expect(find.textContaining('torre derecha'), findsOneWidget);
     expect(find.text('¡Empieza aquí!'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });

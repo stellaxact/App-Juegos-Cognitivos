@@ -36,6 +36,7 @@ class _MemoriaE extends State<Memoria> {
   Timer? reloj;
   bool visible = true;
   bool _repetido = false;
+  bool _enviado = false; // evita comprobar dos veces la misma respuesta
   double restante = 1;
 
   @override
@@ -54,6 +55,7 @@ class _MemoriaE extends State<Memoria> {
   void _mostrar() {
     reloj?.cancel();
     control.clear();
+    _enviado = false;
     final inicio = DateTime.now();
     final duracion = Duration(seconds: tiempo);
     setState(() {
@@ -77,7 +79,8 @@ class _MemoriaE extends State<Memoria> {
   }
 
   Future<void> _comprobar(String valor) async {
-    if (visible) return;
+    if (visible || _enviado) return;
+    _enviado = true;
     final gano = valor.trim() == numero;
     if (widget.retoId != null) {
       if (gano) await progreso.completarReto(widget.retoId!);
@@ -107,7 +110,9 @@ class _MemoriaE extends State<Memoria> {
                     fontWeight: FontWeight.w800,
                     color: TemaApp.texto)),
             const SizedBox(height: 8),
-            Text('El número era $numero', textAlign: TextAlign.center),
+            // El reto es fijo: al fallar no se revela la solución.
+            Text(gano ? 'El número era $numero' : 'Vuelve a memorizarlo.',
+                textAlign: TextAlign.center),
             const SizedBox(height: 16),
             FilledButton.icon(
               onPressed: () {

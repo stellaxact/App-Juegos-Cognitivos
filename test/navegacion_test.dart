@@ -1,9 +1,13 @@
 import 'package:app_juego_cognitivo/main.dart';
+import 'package:app_juego_cognitivo/src/juegos/sudoku_motor.dart';
+import 'package:app_juego_cognitivo/src/juegos/sudoku_pantalla.dart';
 import 'package:app_juego_cognitivo/src/progreso.dart';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+Finder casilla(String nombre) => find.byWidgetPredicate(
+    (w) => w is Semantics && w.properties.label == nombre);
 
 void main() {
   setUp(() async {
@@ -31,15 +35,19 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Jugar con bots'));
     await tester.pumpAndSettle();
-    expect(find.text('Mate en 1'), findsOneWidget);
-    await tester.tap(find.text('Mate en 1'));
+    expect(find.text('Ajedrez contra bot'), findsOneWidget);
+    await tester.tap(casilla('e2'));
     await tester.pumpAndSettle();
-    expect(find.text('Resolución de mate'), findsOneWidget);
-    await tester.tap(find.text('Siguiente'));
+    await tester.tap(casilla('e4'));
     await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pumpAndSettle();
+    // Dos espacios separan la jugada blanca de la respuesta del bot.
+    expect(find.textContaining('1. e2-e4  '), findsOneWidget);
+    expect(find.text('Tu turno'), findsOneWidget);
   });
 
-  testWidgets('el catálogo abre Sudoku contra bot',
+  testWidgets('el catálogo abre Sudoku y al resolverlo sube de nivel',
       (tester) async {
     tester.view.physicalSize = const Size(1200, 1800);
     tester.view.devicePixelRatio = 1.0;
@@ -55,13 +63,21 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Sudoku'));
     await tester.pumpAndSettle();
-    expect(find.text('Nivel 1'), findsOneWidget);
-    await tester.tap(find.text('Nivel 1'));
+    await tester.tap(find.text('Fácil, nivel 1'));
     await tester.pumpAndSettle();
-    expect(find.text('Resolver'), findsOneWidget);
-    await tester.tap(find.text('Resolver'));
+    expect(find.text('Sudoku Fácil, nivel 1'), findsOneWidget);
+
+    final juego = Sudoku.nivel(Dificultad.facil, 1);
+    final estado = tester.state(find.byType(SudokuPantalla)) as dynamic;
+    for (var i = 0; i < 81; i++) {
+      if (juego.inicial[i] != 0) continue;
+      estado.sel = i;
+      estado.poner(juego.solucion[i]);
+    }
     await tester.pumpAndSettle();
-    expect(find.text('¡Bien hecho!'), findsOneWidget);
+    expect(find.text('¡Tablero resuelto!'), findsOneWidget);
+    expect(find.text('+50 XP'), findsOneWidget);
+    expect(progreso.nivel('Sudoku-facil'), 2);
   });
 
   testWidgets('los retos de ajedrez permiten resolver el mate de la tontería',
@@ -77,6 +93,12 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Mate de la tontería'));
     await tester.pumpAndSettle();
-    expect(find.text('Resolución de mate'), findsOneWidget);
+    expect(find.text('Reto: Mate de la tontería'), findsOneWidget);
+    await tester.tap(casilla('d8'));
+    await tester.pumpAndSettle();
+    await tester.tap(casilla('h4'));
+    await tester.pumpAndSettle();
+    expect(find.text('¡Reto superado!'), findsOneWidget);
+    expect(progreso.retoCompletado('ajedrez-tonteria'), isTrue);
   });
 }

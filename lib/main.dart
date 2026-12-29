@@ -229,6 +229,16 @@ class _InicioEstado extends State<Inicio> {
     }
   }
 
+  /// Partida libre contra un bot concreto desde el centro de retos.
+  void _abrirBot(NivelBot n) {
+    progreso.retoPendiente = null;
+    Navigator.push(
+      context,
+      MaterialPageRoute<void>(
+          builder: (_) => AjedrezPantalla(1, nivelBot: n)),
+    );
+  }
+
   void _abrirSudoku() => showModalBottomSheet<void>(
         context: context,
         isScrollControlled: true,
@@ -374,6 +384,14 @@ class _InicioEstado extends State<Inicio> {
       ),
     );
   }
+
+  /// Abre el reto [i] y encadena el resto de la lista.
+  void _abrirRetoDeLista(List<Reto> lista, int i) => _abrirReto(
+        lista[i],
+        siguiente: i + 1 < lista.length
+            ? () => _abrirRetoDeLista(lista, i + 1)
+            : null,
+      );
 
   Future<void> _abrirRetoAleatorio() async {
     if (!progreso.aleatorioDesbloqueado) {
@@ -933,12 +951,7 @@ class _InicioEstado extends State<Inicio> {
                 const SizedBox(height: 14),
                 Wrap(children: [
                   for (final n in NivelBot.values)
-                    Boton('${n.nombre} · ${n.elo}', () => Navigator.push(
-                      context,
-                      MaterialPageRoute<void>(
-                        builder: (_) => AjedrezPantalla(1, nivelBot: n),
-                      ),
-                    ),
+                    Boton('${n.nombre} · ${n.elo}', () => _abrirBot(n),
                         icono: Icons.smart_toy_rounded,
                         estilo: EstiloBoton.oscuro,
                         compacto: true),
@@ -966,22 +979,7 @@ class _InicioEstado extends State<Inicio> {
                 desbloqueado:
                     progreso.juegoDesbloqueado(lista[i].juego),
                 precio: progreso.precioJuego(lista[i].juego),
-                onResolver: () {
-                  final resto = lista.skip(i + 1).toList();
-                  VoidCallback? siguiente;
-                  if (resto.isNotEmpty) {
-                    siguiente = () => _abrirReto(
-                      resto.first,
-                      siguiente: resto.length > 1
-                          ? () => _abrirReto(resto[1],
-                              siguiente: resto.length > 2
-                                  ? () => _abrirReto(resto[2])
-                                  : null)
-                          : null,
-                    );
-                  }
-                  _abrirReto(lista[i], siguiente: siguiente);
-                },
+                onResolver: () => _abrirRetoDeLista(lista, i),
               ),
             ),
           const SizedBox(height: 12),
@@ -1003,12 +1001,7 @@ class _InicioEstado extends State<Inicio> {
                 const SizedBox(height: 12),
                 Wrap(children: [
                   for (final n in NivelBot.values)
-                    Boton('${n.nombre} · ${n.elo}', () => Navigator.push(
-                      context,
-                      MaterialPageRoute<void>(
-                        builder: (_) => AjedrezPantalla(1, nivelBot: n),
-                      ),
-                    ),
+                    Boton('${n.nombre} · ${n.elo}', () => _abrirBot(n),
                         icono: Icons.smart_toy_rounded,
                         estilo: EstiloBoton.oscuro,
                         compacto: true),

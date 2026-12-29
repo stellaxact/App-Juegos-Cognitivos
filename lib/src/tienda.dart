@@ -329,7 +329,7 @@ class _TiendaEstado extends State<Tienda> {
               ? 'Ver anuncio · +$premioAnuncio 🪙'
               : 'Anuncio no disponible',
           () async {
-            if (await verAnuncioRecompensado(context)) {
+            if (await verAnuncioRecompensado(context) && context.mounted) {
               ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(content: Text('¡+$premioAnuncio 🪙 acreditadas!')));
             }

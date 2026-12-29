@@ -40,7 +40,7 @@ class _Estado extends State<SudokuPantalla> {
   @override
   void initState() {
     super.initState();
-    progreso.inicio ??= DateTime.now();
+    progreso.inicio = DateTime.now();
     reloj = Timer.periodic(const Duration(seconds: 1), (_) {
       if (!ganado) setState(() => segundos++);
     });
@@ -61,13 +61,18 @@ class _Estado extends State<SudokuPantalla> {
     });
     if (ganado) {
       reloj.cancel();
-      if (widget.retoId != null) {
-        progreso.completarReto(widget.retoId!);
-      } else {
-        progreso.completar('Sudoku-${widget.dificultad.name}', widget.nivel);
-      }
-      _final();
+      _registrarVictoria();
     }
+  }
+
+  Future<void> _registrarVictoria() async {
+    if (widget.retoId != null) {
+      await progreso.completarReto(widget.retoId!);
+    } else {
+      await progreso.completar(
+          'Sudoku-${widget.dificultad.name}', widget.nivel);
+    }
+    if (mounted) _final();
   }
 
   void pista() {
@@ -103,7 +108,7 @@ class _Estado extends State<SudokuPantalla> {
                 textAlign: TextAlign.center),
             const SizedBox(height: 14),
             ChipDato(Icons.bolt_rounded,
-                widget.retoId != null ? '+60 XP (1.ª vez)' : '+50 XP', TemaApp.oro),
+                widget.retoId != null ? '+60 XP (1.ª vez)' : '+${progreso.ultimaXp} XP', TemaApp.oro),
             const SizedBox(height: 16),
             if (widget.siguiente != null) ...[
               Boton(

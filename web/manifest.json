@@ -1,11 +1,11 @@
 {
-    "name": "app_juego_cognitivo",
-    "short_name": "app_juego_cognitivo",
+    "name": "Númina",
+    "short_name": "Númina",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#151926",
+    "theme_color": "#151926",
+    "description": "14 juegos matemáticos y de entrenamiento mental.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

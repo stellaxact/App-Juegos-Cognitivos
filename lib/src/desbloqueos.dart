@@ -20,7 +20,8 @@ Future<void> mostrarDesbloqueoOnline(BuildContext context) async {
             const Icon(Icons.sports_esports_rounded, size: 48, color: TemaApp.oro),
             const SizedBox(height: 12),
             const Text(
-              'Acceso permanente al modo online sin apuestas. Entrada y premios fijos.',
+              'Acceso permanente al modo online sin apuestas. Entrada y premios fijos. '
+              'Para jugar hace falta conexión con el servidor.',
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 16),
@@ -36,8 +37,8 @@ Future<void> mostrarDesbloqueoOnline(BuildContext context) async {
             onPressed: progreso.monedas >= precio
                 ? () async {
                     Navigator.pop(c);
-                    await progreso.desbloquearOnline();
-                    if (context.mounted) {
+                    final ok = await progreso.desbloquearOnline();
+                    if (ok && context.mounted) {
                       ScaffoldMessenger.of(context).showSnackBar(
                         const SnackBar(
                           content: Text('¡Ajedrez 1 vs 1 desbloqueado!'),
@@ -94,7 +95,7 @@ Future<void> mostrarDesbloqueoJuego(BuildContext context, String juego) async {
           OutlinedButton.icon(
             onPressed: () async {
               Navigator.pop(c);
-              if (await verAnuncioRecompensado(context)) {
+              if (await verAnuncio(context)) {
                 await progreso.desbloquearJuegoPorAnuncio(juego);
                 if (context.mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
@@ -113,8 +114,8 @@ Future<void> mostrarDesbloqueoJuego(BuildContext context, String juego) async {
             onPressed: progreso.monedas >= precio
                 ? () async {
                     Navigator.pop(c);
-                    await progreso.desbloquearJuego(juego);
-                    if (context.mounted) {
+                    final ok = await progreso.desbloquearJuego(juego);
+                    if (ok && context.mounted) {
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(
                           content: Text('¡$juego desbloqueado!'),
@@ -158,7 +159,7 @@ Future<void> mostrarDesbloqueoAleatorio(BuildContext context) async {
         FilledButton.icon(
           onPressed: () async {
             Navigator.pop(c);
-            if (await verAnuncioRecompensado(context)) {
+            if (await verAnuncio(context)) {
               await progreso.desbloquearAleatorioPorAnuncio();
               if (context.mounted) {
                 ScaffoldMessenger.of(context).showSnackBar(

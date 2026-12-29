@@ -109,7 +109,11 @@ class _MastermindE extends State<Mastermind> {
                     fontWeight: FontWeight.w800,
                     color: TemaApp.texto)),
             const SizedBox(height: 8),
-            Text('El código era ${secreto.join(' ')}',
+            // El código del reto es fijo: al fallar no se revela.
+            Text(
+                gano
+                    ? 'El código era ${secreto.join(' ')}'
+                    : 'Se agotaron los $maxIntentos intentos.',
                 textAlign: TextAlign.center),
             if (gano) ...[
               const SizedBox(height: 14),
