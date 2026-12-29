@@ -74,5 +74,10 @@ pone un avatar de la tienda, manda ese; con «Clásico» vuelve la foto.
 - Correo y contraseña, y Google: activados. Nombre público: Númina. El correo de
   asistencia, visible para los jugadores, se cambia en la configuración del
   proyecto.
-- Si tras añadir un paquete la web avisa de `channel-error`, es caché antigua:
+- Firestore: base `(default)`, edición Standard, en `us-east1`; la región no se
+  puede cambiar. Reglas de `firestore.rules` publicadas y guardado comprobado con
+  una cuenta real. Sin copias de seguridad: exigen el plan de pago.
+- Unas reglas recién publicadas pueden tardar cerca de un minuto en aplicarse.
+- Si tras añadir un paquete la web avisa de `channel-error` o
+  `Int64 accessor not supported`, es caché antigua:
   ejecutar `flutter clean` y volver a compilar.
