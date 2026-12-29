@@ -5,10 +5,11 @@ import 'package:app_juego_cognitivo/src/cuenta_firebase.dart';
 import 'package:app_juego_cognitivo/src/firebase_config.dart';
 import 'package:app_juego_cognitivo/src/pantalla_cuenta.dart';
 import 'package:app_juego_cognitivo/src/progreso.dart';
-import 'package:firebase_auth/firebase_auth.dart' show FirebaseAuth;
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:google_sign_in_platform_interface/google_sign_in_platform_interface.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class ProveedorFalso implements ProveedorCuenta {
@@ -53,7 +54,32 @@ class ProveedorFalso implements ProveedorCuenta {
   Future<void> eliminar() => _paso('eliminar');
 }
 
-class _AuthFalso extends Fake implements FirebaseAuth {}
+class _AuthFalso extends Fake implements FirebaseAuth {
+  AuthCredential? recibida;
+  @override
+  Future<UserCredential> signInWithCredential(AuthCredential c) async {
+    recibida = c;
+    return _CredencialFalsa();
+  }
+}
+
+class _CredencialFalsa extends Fake implements UserCredential {}
+
+class _GoogleFalso extends GoogleSignInPlatform {
+  GoogleSignInException? fallo;
+  @override
+  Future<void> init(InitParameters params) async {}
+  @override
+  Future<AuthenticationResults> authenticate(AuthenticateParameters p) async {
+    if (fallo != null) throw fallo!;
+    return const AuthenticationResults(
+        user: GoogleSignInUserData(id: 'g', email: 'ana@ejemplo.com'),
+        authenticationTokens: AuthenticationTokenData(idToken: 'ficha'));
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);
+}
 
 void main() {
   late ProveedorFalso falso;
@@ -91,6 +117,24 @@ void main() {
     expect(p.admiteGoogle, isFalse);
     expect(opcionesFirebase!.appId, contains(':web:'));
     debugDefaultTargetPlatformOverride = null;
+  });
+
+  test('en Android, Google entra sin pasar por el navegador', () async {
+    final google = _GoogleFalso();
+    GoogleSignInPlatform.instance = google;
+    final auth = _AuthFalso();
+    final p = CuentaFirebase(auth);
+    await p.entrarConGoogle();
+    expect((auth.recibida as OAuthCredential).idToken, 'ficha');
+
+    auth.recibida = null;
+    google.fallo = const GoogleSignInException(
+        code: GoogleSignInExceptionCode.canceled);
+    await expectLater(
+        p.entrarConGoogle(),
+        throwsA(isA<ErrorCuenta>().having((e) => e.mensaje, 'mensaje',
+            contains('antes de terminar'))));
+    expect(auth.recibida, isNull);
   });
 
   test('no lanza dos accesos a la vez', () async {

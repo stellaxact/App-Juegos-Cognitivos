@@ -37,8 +37,13 @@ de pruebas; si no, Android no deja actualizar.
 - Identificador: `com.stellaxact.numina`. No se puede cambiar tras publicar.
 - Firebase: app **Numina Android**. `lib/src/firebase_config.dart` elige sus
   datos según la plataforma; no hace falta `google-services.json`.
-- Login con Google: abre el navegador y vuelve a la app. Firebase solo lo acepta
-  si conoce la huella SHA-1 de la firma.
+- Login con Google: usa el selector de cuentas de Android, sin navegador
+  (`google_sign_in_android`). Necesita Google Play y que Firebase conozca la
+  huella SHA-1 de la firma.
+- No volver a `signInWithProvider`: pasa por el navegador y en algunos móviles
+  falla con «missing initial state» (pasó en la 0.1.0).
+- No usar el paquete `google_sign_in` completo: en la web cargaría un script de
+  Google a todos los visitantes.
 - Icono provisional: `python tool/icono_android.py`.
 
 ## Firma

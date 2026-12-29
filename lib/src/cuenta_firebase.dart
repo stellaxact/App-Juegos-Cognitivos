@@ -3,6 +3,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
+import 'package:google_sign_in_platform_interface/google_sign_in_platform_interface.dart';
 import 'cuenta.dart';
 import 'firebase_config.dart';
 import 'nube.dart';
@@ -40,13 +41,32 @@ class CuentaFirebase implements ProveedorCuenta {
 
   @override
   Future<void> entrarConGoogle() => _traducir(() async {
-        final google = GoogleAuthProvider()
-          ..setCustomParameters({'prompt': 'select_account'});
-        // En Android se abre el navegador y vuelve a la app.
-        await (kIsWeb
-            ? _auth.signInWithPopup(google)
-            : _auth.signInWithProvider(google));
+        if (kIsWeb) {
+          await _auth.signInWithPopup(GoogleAuthProvider()
+            ..setCustomParameters({'prompt': 'select_account'}));
+        } else {
+          await _auth.signInWithCredential(await _credencialGoogle());
+        }
       });
+
+  static Future<void>? _googleListo;
+
+  /// Selector de cuentas de Android. No se usa signInWithProvider porque pasa
+  /// por el navegador, que puede perder la sesión al volver ("missing initial
+  /// state").
+  Future<AuthCredential> _credencialGoogle() async {
+    final google = GoogleSignInPlatform.instance;
+    try {
+      await (_googleListo ??=
+          google.init(const InitParameters(serverClientId: clienteGoogle)));
+      final r = await google.authenticate(const AuthenticateParameters());
+      return GoogleAuthProvider.credential(
+          idToken: r.authenticationTokens.idToken);
+    } on GoogleSignInException catch (e) {
+      debugPrint('Google no completó el acceso: ${e.code.name}');
+      throw ErrorCuenta(mensajeDeError(e.code.name));
+    }
+  }
 
   @override
   Future<void> entrarConCorreo(String correo, String clave) =>
@@ -87,10 +107,9 @@ class CuentaFirebase implements ProveedorCuenta {
   Future<void> confirmar(String? clave) => _traducir(() async {
         final u = _actual;
         if (clave == null) {
-          final google = GoogleAuthProvider();
           await (kIsWeb
-              ? u.reauthenticateWithPopup(google)
-              : u.reauthenticateWithProvider(google));
+              ? u.reauthenticateWithPopup(GoogleAuthProvider())
+              : u.reauthenticateWithCredential(await _credencialGoogle()));
           return;
         }
         try {
@@ -139,10 +158,10 @@ String mensajeDeError(String codigo) => switch (codigo) {
       'network-request-failed' => 'No hay conexión a internet.',
       'popup-closed-by-user' ||
       'cancelled-popup-request' ||
-      'web-context-canceled' ||
-      'web-context-cancelled' ||
       'canceled' =>
         'Cerraste la ventana de Google antes de terminar.',
+      'providerConfigurationError' =>
+        'Google no está disponible en este móvil. Entra con tu correo.',
       'popup-blocked' =>
         'El navegador bloqueó la ventana de Google. Permítela e inténtalo.',
       'operation-not-allowed' ||
