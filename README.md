@@ -1,11 +1,16 @@
 # Númina · Juegos cognitivos
 
-[![Pruebas](https://github.com/stellaxact/App-Juegos-Cognitivos/actions/workflows/pruebas.yml/badge.svg)](https://github.com/stellaxact/App-Juegos-Cognitivos/actions/workflows/pruebas.yml)
+[![Pruebas](https://img.shields.io/github/actions/workflow/status/stellaxact/App-Juegos-Cognitivos/pruebas.yml?branch=main&label=pruebas&logo=githubactions&logoColor=white)](https://github.com/stellaxact/App-Juegos-Cognitivos/actions/workflows/pruebas.yml)
+![Versión](https://img.shields.io/badge/dynamic/yaml?url=https%3A%2F%2Fraw.githubusercontent.com%2Fstellaxact%2FApp-Juegos-Cognitivos%2Fmain%2Fpubspec.yaml&query=%24.version&label=versi%C3%B3n&prefix=v&color=6D4AFF)
 ![Flutter 3.44.6](https://img.shields.io/badge/Flutter-3.44.6-02569B?logo=flutter&logoColor=white)
 ![Dart 3.12.2](https://img.shields.io/badge/Dart-3.12.2-0175C2?logo=dart&logoColor=white)
 ![Plataformas: web y Windows](https://img.shields.io/badge/plataformas-web%20%7C%20Windows-2EC4B6)
 ![14 juegos](https://img.shields.io/badge/juegos-14-8B5CF6)
-![Servidor pendiente](https://img.shields.io/badge/servidor-pendiente-F59E0B)
+![Servidor inactivo](https://img.shields.io/badge/servidor-inactivo-E5484D)
+<!-- Cuando el servidor esté publicado, cambiar el badge anterior por este, que
+     consulta la dirección y muestra "activo" o "inactivo" (DOMINIO = el real):
+![Servidor](https://img.shields.io/website?url=https%3A%2F%2FDOMINIO%2Fsalud&label=servidor&up_message=activo&down_message=inactivo)
+-->
 
 Plataforma de entrenamiento mental en Flutter/Dart con **identidad visual propia**
 (noche azulada con acentos turquesa, violeta, coral y oro, sin imitar a otros
@@ -104,33 +109,7 @@ apuestas**.
 
 ## Arquitectura
 
-```mermaid
-flowchart TD
-    UI["Portada, catálogo, retos y perfil<br/>main.dart"]
-    J["14 juegos<br/>src/juegos/"]
-    T["Tienda, desbloqueos y anuncios<br/>src/"]
-    C["Top mundial y 1 vs 1<br/>comunidad.dart"]
-    P["Estado del jugador<br/>progreso.dart"]
-    S["Conexión<br/>servicio.dart"]
-    M["Motor de ajedrez, bots y puzzles<br/>shared/"]
-    D[("SharedPreferences<br/>datos del dispositivo")]
-    V["Servidor<br/>server/ (pendiente)"]
-
-    UI --> J
-    UI --> T
-    UI --> C
-    J -->|premios y niveles| P
-    T -->|monedas| P
-    J -->|ajedrez| M
-    C -->|ajedrez| M
-    C --> S
-    S -->|sincroniza| P
-    P --> D
-    S -.->|WebSocket| V
-
-    classDef pendiente stroke-dasharray: 5 5
-    class V pendiente
-```
+![Arquitectura de Númina: las pantallas abren los juegos, la tienda y la comunidad; los juegos premian en el progreso, que se guarda en el dispositivo; la conexión usará un servidor aún pendiente](docs/img/arquitectura.svg)
 
 - **Estado:** `progreso` y `servicio` son objetos globales `ChangeNotifier`; las
   pantallas se redibujan cuando cambian.

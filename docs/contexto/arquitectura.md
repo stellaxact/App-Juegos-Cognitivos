@@ -1,5 +1,9 @@
 # Arquitectura
 
+![Diagrama de arquitectura](../img/arquitectura.svg)
+
+El diagrama se genera con `python tool/diagrama_arquitectura.py`.
+
 ```
 lib/main.dart            Inicio, catálogo, retos, perfil y apertura de juegos
 lib/theme.dart           Colores y tema (TemaApp)
