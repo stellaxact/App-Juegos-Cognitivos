@@ -197,11 +197,15 @@ class ChipDato extends StatelessWidget {
             child: Icon(icono, size: 14, color: color),
           ),
           const SizedBox(width: 7),
-          Text(texto,
-              style: const TextStyle(
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w800,
-                  color: TemaApp.texto)),
+          Flexible(
+            child: Text(texto,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w800,
+                    color: TemaApp.texto)),
+          ),
         ]),
       );
 }

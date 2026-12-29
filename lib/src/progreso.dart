@@ -129,13 +129,18 @@ class Progreso extends ChangeNotifier {
   String? retoPendiente; // reto que se anota con la próxima victoria
 
   Future<void> completar(String juego, int n) async {
+    ultimaXp = 0;
+    ultimasMonedas = 0;
     await _sumarRacha();
     await _registrarTiempo();
     final reto = retoPendiente;
     if (reto != null) {
       retoPendiente = null;
-      await completarReto(reto);
-      return;
+      // Un reto abandonado no se cobra ganando en otro juego.
+      if (todosLosRetos.any((r) => r.id == reto && r.juego == juego)) {
+        await completarReto(reto);
+        return;
+      }
     }
     if (n != nivel(juego)) return;
     final actual = nivel(juego);
@@ -170,7 +175,6 @@ class Progreso extends ChangeNotifier {
   static const topeDiario = 50;
   static const precioAzar = 3;
   static const adPremio = 2;
-  static const adMaximaDiaria = 5;
 
   /// Los tres juegos siempre disponibles sin desbloqueo.
   static const juegosBase = {'Ajedrez', 'Sudoku', 'Torres de Hanoi'};
@@ -262,7 +266,7 @@ class Progreso extends ChangeNotifier {
   Future<int> ganarMonedas(int n,
       [String motivo = 'Partida', bool sincronizar = true]) async {
     final hoy = ganadoHoy;
-    final suma = n.clamp(0, topeDiario - hoy);
+    final suma = n.clamp(0, (topeDiario - hoy).clamp(0, topeDiario));
     if (suma == 0) return 0;
     await _p?.setInt('diaGanado', _hoy);
     await _p?.setInt('ganadoHoy', hoy + suma);
@@ -295,14 +299,18 @@ class Progreso extends ChangeNotifier {
     notifyListeners();
   }
 
+  final _comprando = <String>{}; // compras en curso: evita cobrar dos veces
+
   /// Cobra una sola vez y deja puesto lo comprado.
   Future<bool> comprar(String id, int precio, String tipo, String nombre,
       {bool equiparCompra = true}) async {
-    if (tiene(id) || !await gastarMonedas(precio, 'Tienda: $nombre')) {
-      return false;
+    if (tiene(id) || !_comprando.add(id)) return false;
+    try {
+      if (!await gastarMonedas(precio, 'Tienda: $nombre')) return false;
+      await _guardarCompra(id);
+    } finally {
+      _comprando.remove(id);
     }
-    await _p?.setStringList(
-        'compras', [...?_p?.getStringList('compras'), id]);
     if (equiparCompra) {
       await equipar(tipo, id);
     }

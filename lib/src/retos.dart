@@ -100,7 +100,7 @@ final todosLosRetos = <Reto>[
     id: 'sudoku-media',
     juego: 'Sudoku',
     titulo: 'Cuadrícula exigente',
-    descripcion: 'Un Sudoku medio con 25 pistas o menos.',
+    descripcion: 'Un Sudoku medio con menos de 30 pistas.',
     dificultad: 'Medio',
     pista: 'Busca parejas y números únicos dentro de cada bloque.',
     datos: {'dificultad': 'media', 'nivel': 10},
@@ -120,19 +120,19 @@ final todosLosRetos = <Reto>[
     id: '2048-256',
     juego: '2048',
     titulo: 'Carrera a 256',
-    descripcion: 'Alcanza la ficha 256 en 45 movimientos.',
+    descripcion: 'Alcanza la ficha 256 en 160 movimientos.',
     dificultad: 'Fácil',
     pista: 'Mantén la ficha más grande siempre en una esquina.',
-    datos: {'meta': 256, 'limite': 45},
+    datos: {'meta': 256, 'limite': 160},
   ),
   const Reto(
     id: '2048-512',
     juego: '2048',
     titulo: 'Asalto a 512',
-    descripcion: 'Alcanza la ficha 512 en 70 movimientos.',
+    descripcion: 'Alcanza la ficha 512 en 300 movimientos.',
     dificultad: 'Difícil',
     pista: 'Construye escaleras ordenadas y evita mezclar filas.',
-    datos: {'meta': 512, 'limite': 70},
+    datos: {'meta': 512, 'limite': 300},
   ),
 
   // Torres de Hanoi: movimientos óptimos.
@@ -143,7 +143,7 @@ final todosLosRetos = <Reto>[
     descripcion: 'Resuelve 4 discos sin pasar de 15 movimientos.',
     dificultad: 'Fácil',
     pista: 'El mínimo teórico es 2⁴ − 1 = 15 movimientos.',
-    datos: {'discos': 4, 'limite': 16},
+    datos: {'discos': 4, 'limite': 15},
   ),
   const Reto(
     id: 'hanoi-5',
@@ -152,7 +152,7 @@ final todosLosRetos = <Reto>[
     descripcion: 'Resuelve 5 discos en 31 movimientos o menos.',
     dificultad: 'Medio',
     pista: 'Mueve primero los 4 discos pequeños a la torre central.',
-    datos: {'discos': 5, 'limite': 32},
+    datos: {'discos': 5, 'limite': 31},
   ),
 
   // Cálculo mental: rondas con operaciones compuestas.

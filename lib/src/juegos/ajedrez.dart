@@ -74,6 +74,8 @@ class _AjedrezPantallaEstado extends State<AjedrezPantalla> {
   final historial = <String>[];
   bool pensando = false;
   bool _resultadoMostrado = false;
+  /// Resultado de `e.estado()` en caché: calcularlo genera todas las jugadas.
+  String _st = 'blancas';
   int _partida = 0;
 
   AjedrezModo get modo => widget.reto == null ? AjedrezModo.bot : AjedrezModo.reto;
@@ -99,6 +101,22 @@ class _AjedrezPantallaEstado extends State<AjedrezPantalla> {
     if (_sinTiempo) _mostrarResultado();
   }
 
+  static String _posicion(EstadoAjedrez x) =>
+      x.aFen().split(' ').take(4).join(' ');
+
+  /// Se llama tras cada cambio de posición.
+  void _refrescar() {
+    _st = e.estado();
+    if (_st == 'jaque mate') return;
+    // Triple repetición: solo desde la última jugada irreversible.
+    final actual = _posicion(e);
+    final previas = _pila.reversed
+        .take(e.medioTurno)
+        .where((p) => _posicion(p.$1) == actual)
+        .length;
+    if (previas >= 2) _st = 'tablas';
+  }
+
   void _deshacer() {
     if (pensando || _pila.isEmpty || _resultadoMostrado) return;
     setState(() {
@@ -109,6 +127,7 @@ class _AjedrezPantallaEstado extends State<AjedrezPantalla> {
           ..clear()
           ..addAll(jugadas);
       } while (e.blancas != ladoHumano && _pila.isNotEmpty);
+      _refrescar();
       sel = null;
       objetivos = [];
       ultimaOrigen = ultimaDestino = null;
@@ -175,7 +194,9 @@ class _AjedrezPantallaEstado extends State<AjedrezPantalla> {
       historial.clear();
       pensando = false;
       _resultadoMostrado = false;
+      _refrescar();
     });
+    progreso.inicio = DateTime.now();
     // Con negras, empieza el bot.
     if (modo == AjedrezModo.bot && !ladoHumano) _jugarBot();
   }
@@ -186,10 +207,11 @@ class _AjedrezPantallaEstado extends State<AjedrezPantalla> {
     _reiniciar();
   }
 
-  bool get _terminado => _sinTiempo || e.terminado();
+  bool get _terminado =>
+      _sinTiempo || _st == 'jaque mate' || _st == 'tablas';
 
   String get _estadoTexto {
-    final st = e.estado();
+    final st = _st;
     if (_sinTiempo) return 'Se acabó el tiempo';
     if (pensando) return 'El bot está pensando...';
     if (st == 'jaque mate') {
@@ -207,7 +229,7 @@ class _AjedrezPantallaEstado extends State<AjedrezPantalla> {
 
   Color get _estadoColor {
     if (pensando) return TemaApp.azul;
-    final st = e.estado();
+    final st = _st;
     if (st == 'jaque mate' || st == 'jaque') return TemaApp.rojo;
     if (st == 'tablas') return TemaApp.textoSec;
     return modo == AjedrezModo.reto || e.blancas == ladoHumano
@@ -235,6 +257,7 @@ class _AjedrezPantallaEstado extends State<AjedrezPantalla> {
     }
     setState(() {
       e.hacer(from, to, promo: promo);
+      _refrescar();
       ultimaOrigen = from;
       ultimaDestino = to;
       sel = null;
@@ -291,8 +314,8 @@ class _AjedrezPantallaEstado extends State<AjedrezPantalla> {
   }
 
   void _despuesDeJugada() {
-    final st = e.estado();
-    if (st != 'blancas' && st != 'negras') {
+    // Un jaque no termina la partida: solo el mate, las tablas o el tiempo.
+    if (_terminado) {
       _mostrarResultado();
       return;
     }
@@ -308,7 +331,7 @@ class _AjedrezPantallaEstado extends State<AjedrezPantalla> {
     final jugada = bot.index >= NivelBot.maestro.index
         ? await compute(_pensar, (e.copia(), bot))
         : mejorJugada(e, bot, limiteMs: kIsWeb ? 350 : null);
-    if (!mounted || partida != _partida) return;
+    if (!mounted || partida != _partida || _sinTiempo) return;
     if (jugada != null) {
       _registrar(jugada.desde, jugada.hasta, jugada.promo);
     }
@@ -318,10 +341,10 @@ class _AjedrezPantallaEstado extends State<AjedrezPantalla> {
     }
   }
 
-  void _mostrarResultado() {
+  Future<void> _mostrarResultado() async {
     if (_resultadoMostrado || !mounted) return;
     _resultadoMostrado = true;
-    final st = e.estado();
+    final st = _st;
     final gano = _sinTiempo
         ? e.blancas != ladoHumano
         : st == 'jaque mate' &&
@@ -381,7 +404,8 @@ class _AjedrezPantallaEstado extends State<AjedrezPantalla> {
     }
     // Solo se sube de nivel con el bot que corresponde o uno más fuerte.
     final sube = gano && bot.index >= botParaNivel(widget.nivel).index;
-    if (sube) progreso.completar('Ajedrez', widget.nivel);
+    if (sube) await progreso.completar('Ajedrez', widget.nivel);
+    if (!mounted) return;
     showDialog<void>(
       context: context,
       barrierDismissible: false,
@@ -416,9 +440,11 @@ class _AjedrezPantallaEstado extends State<AjedrezPantalla> {
           Text('Dificultad: ${bot.nombre} (${bot.elo} ELO)'),
           if (sube) ...[
             const SizedBox(height: 14),
-            const Wrap(spacing: 8, children: [
-              ChipDato(Icons.bolt_rounded, '+50 XP', TemaApp.oro),
-              ChipDato(Icons.monetization_on_rounded, '+10', TemaApp.oro),
+            Wrap(spacing: 8, children: [
+              ChipDato(Icons.bolt_rounded, '+${progreso.ultimaXp} XP',
+                  TemaApp.oro),
+              ChipDato(Icons.monetization_on_rounded,
+                  '+${progreso.ultimasMonedas}', TemaApp.oro),
             ]),
           ],
           const SizedBox(height: 16),
@@ -677,9 +703,13 @@ class _AjedrezPantallaEstado extends State<AjedrezPantalla> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(children: [
-                Text(nombre,
-                    style: const TextStyle(
-                        fontWeight: FontWeight.w700, fontSize: 14)),
+                Flexible(
+                  child: Text(nombre,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                          fontWeight: FontWeight.w700, fontSize: 14)),
+                ),
                 if (detalle != null) ...[
                   const SizedBox(width: 8),
                   Etiqueta(detalle,
@@ -867,14 +897,16 @@ class _AjedrezPantallaEstado extends State<AjedrezPantalla> {
                       else
                         _jugadorBar(false, Icons.smart_toy_rounded,
                             'Bot ${bot.nombre}', '${bot.elo} ELO',
-                            _capturadas(false), -diff),
+                            _capturadas(!ladoHumano), -diff),
                       const SizedBox(height: 10),
                       _tablero(),
                       const SizedBox(height: 10),
                       _jugadorBar(true, Icons.person_rounded, 'Tú',
                           esReto
                               ? 'Juegas las ${ladoHumano ? 'blancas' : 'negras'}'
-                              : 'Blancas',
+                              : ladoHumano
+                                  ? 'Blancas'
+                                  : 'Negras',
                           _capturadas(ladoHumano), diff),
                     ],
                   ),

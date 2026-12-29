@@ -7,7 +7,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   setUp(() async {
-    SharedPreferences.setMockInitialValues({'ayuda_Ajedrez': true});
+    SharedPreferences.setMockInitialValues({
+      'compras': ['desbloqueo_aleatorio'],
+      for (final j in juegosConRetos) 'ayuda_$j': true,
+    });
     await progreso.cargar();
   });
 
@@ -37,9 +40,9 @@ void main() {
     await tester.tap(chipAleatorio);
     await tester.pumpAndSettle();
     expect(find.text('Reto sorpresa'), findsOneWidget);
-    expect(find.text('¡Jugar reto aleatorio!'), findsOneWidget);
+    expect(find.text('¡Jugar reto aleatorio gratis!'), findsOneWidget);
 
-    await tester.tap(find.text('¡Jugar reto aleatorio!'));
+    await tester.tap(find.text('¡Jugar reto aleatorio gratis!'));
     await tester.pumpAndSettle();
     expect(find.text('Reto sorpresa'), findsNothing);
     expect(find.byType(BackButton), findsOneWidget);

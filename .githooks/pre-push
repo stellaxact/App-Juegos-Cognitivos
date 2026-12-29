@@ -1,0 +1,5 @@
+#!/bin/sh
+# Impide subir cambios si el análisis o las pruebas fallan.
+# Se activa una vez por copia del repo: git config core.hooksPath .githooks
+echo "Validando antes de subir..."
+exec sh tool/validar.sh

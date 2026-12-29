@@ -497,6 +497,8 @@ class EstadoAjedrez {
     final esB = esBlanco(p);
     final tipo = p[1];
 
+    medioTurno = tipo == 'P' || t[j.hasta] != null ? 0 : medioTurno + 1;
+
     // En passant capture
     if (tipo == 'P' && j.hasta == ep) {
       final dir = esB ? 1 : -1;
@@ -545,7 +547,7 @@ class EstadoAjedrez {
     t[j.desde] = null;
 
     blancas = !blancas;
-    if (!blancas) turno++;
+    if (blancas) turno++; // el número de jugada avanza tras mover las negras
   }
 
   void aplicar(int desde, int hasta, {String? promo}) {
@@ -557,7 +559,7 @@ class EstadoAjedrez {
     Jugada? match;
     for (final j in legales) {
       if (j.desde == desde && j.hasta == hasta) {
-        if (promo == null || j.promo == promo || j.promo?.endsWith(promo[1]) == true) {
+        if (promo == null || j.promo == promo || j.promo?.endsWith(promo[promo.length - 1]) == true) {
           match = j;
           break;
         }
@@ -568,12 +570,36 @@ class EstadoAjedrez {
     return true;
   }
 
+  /// Tablas que no dependen de las jugadas disponibles: 50 jugadas sin
+  /// capturas ni peones, o material insuficiente para dar mate.
+  bool get tablasPorReglas => medioTurno >= 100 || materialInsuficiente;
+
+  bool get materialInsuficiente {
+    var caballos = 0;
+    final coloresAlfil = <int>[];
+    for (var i = 0; i < 64; i++) {
+      switch (t[i]?[1]) {
+        case null || 'K':
+          break;
+        case 'N':
+          caballos++;
+        case 'B':
+          coloresAlfil.add((i ~/ 8 + i % 8) % 2);
+        default:
+          return false;
+      }
+    }
+    if (caballos + coloresAlfil.length <= 1) return true;
+    return caballos == 0 && coloresAlfil.toSet().length == 1;
+  }
+
   String estado() {
     final legales = jugadasLegales();
     final jaque = enJaque();
     if (legales.isEmpty) {
       return jaque ? 'jaque mate' : 'tablas';
     }
+    if (tablasPorReglas) return 'tablas';
     if (jaque) return 'jaque';
     return blancas ? 'blancas' : 'negras';
   }
@@ -612,37 +638,131 @@ Jugada? mejorJugada(EstadoAjedrez e, NivelBot nivel, {Random? azar, int? limiteM
     return legales[r.nextInt(legales.length)];
   }
 
-  // Evaluación simple por material y posición
-  Jugada mejor = legales[r.nextInt(legales.length)];
-  var mejorPuntaje = -999999;
-
-  for (final j in legales) {
-    final c = e.copia();
-    c.hacer(j.desde, j.hasta, promo: j.promo);
-    var puntaje = _evaluar(c, e.blancas);
-    if (c.estado() == 'jaque mate') puntaje += 10000;
-    if (puntaje > mejorPuntaje) {
-      mejorPuntaje = puntaje;
-      mejor = j;
-    }
-  }
-
-  return mejor;
+  final profundidad = switch (nivel) {
+    NivelBot.novato || NivelBot.intermedio => 1,
+    NivelBot.maestro => 2,
+    NivelBot.granMaestro => 4,
+  };
+  return _Buscador(
+    limiteMs ?? 2500,
+    // El Intermedio solo mira su propia jugada: puede dejarse capturar piezas.
+    quietud: nivel != NivelBot.intermedio,
+  ).elegir(e, legales..shuffle(r), profundidad);
 }
 
-int _evaluar(EstadoAjedrez e, bool paraBlancas) {
-  const valores = {'P': 100, 'N': 320, 'B': 330, 'R': 500, 'Q': 900, 'K': 20000};
-  var score = 0;
-  for (final p in e.t) {
-    if (p == null) continue;
-    final val = valores[p[1]] ?? 0;
-    if (esBlanco(p)) {
-      score += val;
-    } else {
-      score -= val;
-    }
+const _valores = {'P': 100, 'N': 320, 'B': 330, 'R': 500, 'Q': 900, 'K': 0};
+const _puntosMate = 100000;
+
+class _SinTiempo implements Exception {
+  const _SinTiempo();
+}
+
+/// Búsqueda negamax con poda alfa-beta, profundización iterativa y quietud.
+class _Buscador {
+  _Buscador(this.limiteMs, {required this.quietud});
+
+  final int limiteMs;
+  final bool quietud;
+  final _crono = Stopwatch()..start();
+
+  void _comprobarTiempo() {
+    if (_crono.elapsedMilliseconds > limiteMs) throw const _SinTiempo();
   }
-  return paraBlancas ? score : -score;
+
+  /// Devuelve la mejor jugada de la última profundidad completada.
+  Jugada elegir(EstadoAjedrez e, List<Jugada> legales, int profundidad) {
+    var orden = legales;
+    try {
+      for (var p = 1; p <= profundidad; p++) {
+        var alfa = -_puntosMate * 2;
+        var mejor = orden.first;
+        for (final j in orden) {
+          final c = e.copia().._aplicarSeudolegal(j);
+          final v = -_negamax(c, p - 1, -_puntosMate * 2, -alfa, 1);
+          if (v > alfa) {
+            alfa = v;
+            mejor = j;
+          }
+        }
+        // La mejor va primero en la siguiente vuelta: poda mucho más.
+        orden = [mejor, ...orden.where((j) => j != mejor)];
+      }
+    } on _SinTiempo {
+      // Se queda con la última profundidad terminada.
+    }
+    return orden.first;
+  }
+
+  int _negamax(EstadoAjedrez e, int prof, int alfa, int beta, int ply) {
+    _comprobarTiempo();
+    if (e.tablasPorReglas) return 0;
+    if (prof == 0) return quietud ? _quietud(e, alfa, beta, 6) : _evaluar(e);
+    var hayLegal = false;
+    for (final j in _ordenar(e, e._generarSeudolegales())) {
+      final c = e.copia().._aplicarSeudolegal(j);
+      if (c.enJaque(e.blancas)) continue;
+      hayLegal = true;
+      final v = -_negamax(c, prof - 1, -beta, -alfa, ply + 1);
+      if (v >= beta) return v;
+      if (v > alfa) alfa = v;
+    }
+    if (!hayLegal) return e.enJaque() ? -_puntosMate + ply : 0;
+    return alfa;
+  }
+
+  /// Sigue solo las capturas para no valorar a mitad de un cambio de piezas.
+  int _quietud(EstadoAjedrez e, int alfa, int beta, int prof) {
+    _comprobarTiempo();
+    final base = _evaluar(e);
+    if (base >= beta || prof == 0) return base;
+    if (base > alfa) alfa = base;
+    final capturas = e._generarSeudolegales().where((j) => e.t[j.hasta] != null);
+    for (final j in _ordenar(e, capturas)) {
+      final c = e.copia().._aplicarSeudolegal(j);
+      if (c.enJaque(e.blancas)) continue;
+      final v = -_quietud(c, -beta, -alfa, prof - 1);
+      if (v >= beta) return v;
+      if (v > alfa) alfa = v;
+    }
+    return alfa;
+  }
+
+  /// Primero las capturas más valiosas hechas con la pieza más barata.
+  List<Jugada> _ordenar(EstadoAjedrez e, Iterable<Jugada> jugadas) {
+    int peso(Jugada j) {
+      final victima = e.t[j.hasta];
+      return (victima == null
+              ? 0
+              : 10 * _valores[victima[1]]! - _valores[e.t[j.desde]![1]]!) +
+          (j.promo == null ? 0 : 5 * _valores[j.promo![1]]!);
+    }
+
+    final conPeso = [for (final j in jugadas) (peso(j), j)]
+      ..sort((a, b) => b.$1.compareTo(a.$1));
+    return [for (final (_, j) in conPeso) j];
+  }
+}
+
+/// Material más un pequeño premio por centro y avance de peones, desde el
+/// punto de vista del bando que mueve.
+int _evaluar(EstadoAjedrez e) {
+  var total = 0;
+  for (var i = 0; i < 64; i++) {
+    final p = e.t[i];
+    if (p == null) continue;
+    final f = i ~/ 8, c = i % 8;
+    final blanca = esBlanco(p);
+    final centro = 6 - ((2 * f - 7).abs() + (2 * c - 7).abs()) ~/ 2;
+    final v = _valores[p[1]]! +
+        switch (p[1]) {
+          'P' => (blanca ? 6 - f : f - 1) * 5 + centro * 2,
+          'N' || 'B' => centro * 5,
+          'K' => -centro * 3,
+          _ => centro,
+        };
+    total += blanca ? v : -v;
+  }
+  return e.blancas ? total : -total;
 }
 
 const retosAjedrez = <RetoAjedrez>[
@@ -696,9 +816,9 @@ const retosAjedrez = <RetoAjedrez>[
     titulo: 'Jaque del caballo',
     descripcion: 'El caballo salta sobre la defensa.',
     dificultad: 'Medio',
-    pista: 'Busca el jaque de caballo a b6.',
-    fen: 'k7/pp6/8/2KN4/8/8/8/8 w - - 0 1',
-    solucion: Jugada(27, 17), // d5 (27) -> b6 (17)
+    pista: 'Busca el jaque de caballo a c7.',
+    fen: 'kr6/pp6/8/2KN4/8/8/8/8 w - - 0 1',
+    solucion: Jugada(27, 10), // d5 (27) -> c7 (10)
   ),
   RetoAjedrez(
     id: 'dama-pasillo',
@@ -732,9 +852,9 @@ const retosAjedrez = <RetoAjedrez>[
     titulo: 'Batería de gran diagonal',
     descripcion: 'Batería de dama y alfil apuntando al rey.',
     dificultad: 'Medio',
-    pista: 'Avanza la dama a a7.',
-    fen: 'k7/1b6/8/8/8/8/1B6/Q3K3 w - - 0 1',
-    solucion: Jugada(56, 8), // a1 (56) -> a7 (8)
+    pista: 'Avanza la dama a h7.',
+    fen: '5rk1/5pp1/8/8/8/3Q4/2B5/6K1 w - - 0 1',
+    solucion: Jugada(43, 15), // d3 (43) -> h7 (15)
   ),
   RetoAjedrez(
     id: 'beso-muerte',

@@ -1,0 +1,62 @@
+name: Pruebas
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pruebas-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  cliente:
+    name: ${{ matrix.nombre }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - nombre: Análisis
+            orden: flutter analyze --no-pub --no-fatal-infos
+          - nombre: Tests
+            orden: flutter test --no-pub
+          - nombre: Compilación web
+            orden: flutter build web --no-pub
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@1508160852fb97248640997f7cfb38da241df0ba # v2.9.1
+        with:
+          flutter-version: 3.44.6
+          cache: true
+      - run: flutter pub get --enforce-lockfile
+      - run: ${{ matrix.orden }}
+
+  servidor:
+    name: Servidor
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - id: estado
+        run: |
+          if [ -s server/test/servidor_test.dart ]; then
+            echo "hay=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::server/ está vacío: no hay pruebas de servidor que ejecutar"
+          fi
+      - if: steps.estado.outputs.hay == 'true'
+        uses: subosito/flutter-action@1508160852fb97248640997f7cfb38da241df0ba # v2.9.1
+        with:
+          flutter-version: 3.44.6
+          cache: true
+      - if: steps.estado.outputs.hay == 'true'
+        working-directory: server
+        run: dart pub get && dart analyze && dart test

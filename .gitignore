@@ -33,6 +33,10 @@ migrate_working_dir/
 /build/
 /coverage/
 
+# Datos locales e informes
+/server/data/
+/informe_pruebas.txt
+
 # Symbolication related
 app.*.symbols
 

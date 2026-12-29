@@ -250,7 +250,7 @@ class _OnlineAjedrezEstado extends State<OnlineAjedrez> {
   EstadoAjedrez _estado = EstadoAjedrez.inicial();
   String? _partidaId, _color, _rival;
   int _eloRival = 1200;
-  bool _buscando = false, _fin = false;
+  bool _buscando = false;
   String? _aviso;
   Map<String, int> _reloj = {'blancas': 600, 'negras': 600};
   final List<String> _notacion = [];
@@ -269,6 +269,7 @@ class _OnlineAjedrezEstado extends State<OnlineAjedrez> {
   void dispose() {
     _sub?.cancel();
     if (_partidaId != null) servicio.enviar({'tipo': 'abandonar'});
+    if (_buscando) servicio.enviar({'tipo': 'cancelar'});
     super.dispose();
   }
 
@@ -297,7 +298,6 @@ class _OnlineAjedrezEstado extends State<OnlineAjedrez> {
           _rival = (m['rival'] as Map?)?['nombre'] as String?;
           _eloRival = ((m['rival'] as Map?)?['elo'] as int?) ?? 1200;
           _buscando = false;
-          _fin = false;
           _aviso = (m['entradaCondonada'] as bool?) == true
               ? 'Entrada condonada por saldo bajo.'
               : null;
@@ -319,8 +319,8 @@ class _OnlineAjedrezEstado extends State<OnlineAjedrez> {
         case 'rivalReconectado':
           _aviso = 'Tu rival se ha reconectado.';
         case 'resultado':
-          _fin = true;
           _partidaId = null;
+          _seleccion = null;
           _buscando = false;
           resultado = m;
         case 'error':
@@ -378,7 +378,7 @@ class _OnlineAjedrezEstado extends State<OnlineAjedrez> {
       final legales = _estado.jugadasLegales().where(
           (j) => j.desde == _seleccion && j.hasta == i);
       if (legales.isNotEmpty) {
-        final jugada = legales.firstWhere((j) => j.promo == 'Q',
+        final jugada = legales.firstWhere((j) => j.promo?.endsWith('Q') ?? false,
             orElse: () => legales.first);
         servicio.enviar({
           'tipo': 'jugada',
@@ -414,6 +414,7 @@ class _OnlineAjedrezEstado extends State<OnlineAjedrez> {
     );
     if (si == true) {
       servicio.enviar({'tipo': 'abandonar'});
+      _partidaId = null; // dispose no debe enviar un segundo abandono
       if (mounted) Navigator.pop(context);
     }
   }
@@ -426,7 +427,7 @@ class _OnlineAjedrezEstado extends State<OnlineAjedrez> {
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-        listenable: progreso,
+        listenable: Listenable.merge([progreso, servicio]),
         builder: (context, _) {
           final miColor = _color ?? 'blancas';
           final negroAbajo = miColor == 'negras';
@@ -504,13 +505,11 @@ class _OnlineAjedrezEstado extends State<OnlineAjedrez> {
                 Row(children: [
                   Expanded(
                     child: _relojCaja(
-                        negroAbajo ? 'negras' : 'blancas',
-                        negroAbajo ? 'Rival' : 'Tú')),
+                        negroAbajo ? 'negras' : 'blancas', 'Tú')),
                   const SizedBox(width: 8),
                   Expanded(
                     child: _relojCaja(
-                        negroAbajo ? 'blancas' : 'negras',
-                        negroAbajo ? 'Tú' : 'Rival')),
+                        negroAbajo ? 'blancas' : 'negras', 'Rival')),
                 ]),
                 const SizedBox(height: 12),
                 Center(
@@ -525,7 +524,7 @@ class _OnlineAjedrezEstado extends State<OnlineAjedrez> {
                                 crossAxisCount: 8),
                         itemCount: 64,
                         itemBuilder: (_, n) {
-                          final fila = negroAbajo ? n ~/ 8 : 7 - n ~/ 8;
+                          final fila = negroAbajo ? 7 - n ~/ 8 : n ~/ 8;
                           final col = negroAbajo ? 7 - n % 8 : n % 8;
                           final i = fila * 8 + col;
                           final base = (fila + col) % 2 == 0 ? claro : oscuro;
@@ -562,11 +561,13 @@ class _OnlineAjedrezEstado extends State<OnlineAjedrez> {
                   ),
                 ),
                 const SizedBox(height: 16),
-                if (_partidaId == null && !_buscando && !_fin)
+                if (_partidaId == null && !_buscando)
                   Boton(
                     servicio.enLinea
                         ? 'Buscar rival · entrada ${ReglasOnline.entrada} 🪙'
-                        : 'Conectar con el servidor',
+                        : servicio.conectando
+                            ? 'Conectando…'
+                            : 'Conectar con el servidor',
                     () => servicio.enLinea
                         ? servicio.enviar({'tipo': 'emparejar'})
                         : servicio.conectar(),

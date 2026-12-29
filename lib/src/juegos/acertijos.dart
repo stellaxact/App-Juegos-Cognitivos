@@ -18,7 +18,7 @@ Acertijo generarAcertijo(int tipo, int nivel, Random r) {
           respuesta: b, pista: 'Quita la diferencia: queda el precio de dos lápices.',
           porque: '(${2 * b + a * 10} − ${a * 10}) ÷ 2 = $b');
     case 2:
-      final hijo = a + 2, veces = r.nextInt(2) + 3;
+      final hijo = min(a + 2, 15), veces = r.nextInt(2) + 3;
       final anos = hijo * (veces - 2);
       return (pregunta: 'Una madre tiene ${hijo * veces} años y su hijo $hijo. ¿En cuántos años ella le doblará la edad?',
           respuesta: anos, pista: 'La diferencia de edades no cambia.',
@@ -63,7 +63,7 @@ Acertijo generarAcertijo(int tipo, int nivel, Random r) {
           respuesta: x, pista: 'Resta del total las dos notas conocidas.',
           porque: '$total − $a − $b = $x');
     case 10:
-      final decenas = r.nextInt(6 + nivel) + 1;
+      final decenas = r.nextInt(9) + 1;
       final unidades = r.nextInt(9) + 1;
       final numero = decenas * 10 + unidades;
       final diferencia = decenas - unidades;

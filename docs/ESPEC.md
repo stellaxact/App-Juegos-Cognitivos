@@ -1,5 +1,8 @@
 # Especificación del producto · Númina
 
+> Describe el producto previsto. El servidor (secciones 6 y 7) **no está
+> implementado**. El estado real está en [contexto/](contexto/README.md).
+
 ## 1. Alcance y origen
 
 El proyecto comenzó como una app Flutter de juegos cognitivos (MenteGame) con 8
@@ -61,7 +64,7 @@ repetir el nivel máximo, sin monedas). Rango: Aprendiz → Intermedio → Avanz
 | Memoria numérica | 4 → 14 dígitos |
 | Kakuro, Nonogram, KenKen, Crucigramas matemáticos, Secuencias y patrones, Acertijos matemáticos | Juegos `porNivel` con retos encadenables (`siguiente`) |
 
-`retos.dart` reúne **50 retos fijos** de los 14 juegos (+60 XP y 3/5/8 🪙 la
+`retos.dart` reúne **51 retos fijos** de los 14 juegos (+60 XP y 3/5/8 🪙 la
 primera vez) y `retoAleatorio()` para el modo sorpresa sin repetir el anterior.
 
 ## 5. Economía de moneda única
@@ -70,8 +73,8 @@ primera vez) y `retoAleatorio()` para el modo sorpresa sin repetir el anterior.
   vs 1. El **XP** es independiente.
 - Ingresos escasos por juego según dificultad (2–6 🪙 por subida de nivel,
   3–8 🪙 por reto nuevo), con **tope diario de 50 🪙**.
-- **Gana monedas**: anuncios recompensados simulados (+2 🪙, máximo 5/día,
-  cooldown 60 s). Sin SDK de anuncios ni dinero real; el punto de entrega está
+- **Gana monedas**: anuncios recompensados simulados (+2 🪙, 5 s, sin
+  límite diario). Sin SDK de anuncios ni dinero real; el punto de entrega está
   preparado para conectar un proveedor que confirme la visualización completa.
 - **Modo aleatorio**: 1 partida gratis al día, luego **−3 🪙**, solo si hay saldo.
 - **Tienda** (`tienda.dart`): avatares y tableros (pares de colores), con
@@ -127,15 +130,7 @@ configura la URL del cliente, que por defecto usa `http://localhost:8080`.
 
 ## 8. Pruebas y verificación
 
-- `flutter analyze` → sin problemas.
-- `flutter test` → **34 tests**: motores, bots y puzzles de ajedrez, Sudoku,
-  Ecuación, retos, navegación, regresión (acertijos, cálculo, pistas, dama-esquina,
-  economía local, personalización) y comunidad (Top, 1 vs 1 sin servidor,
-  «Gana monedas», tecla `=`).
-- `flutter build web` → compilación web correcta.
-- `server: dart analyze` → sin problemas; `dart test` → **7 tests** (entrada
-  condonada, saldo no negativo, anuncios, Top, jugada ilegal, tablas y
-  desconexión > 60 s).
+Ver [contexto/pruebas-y-ci.md](contexto/pruebas-y-ci.md).
 
 ## 9. Estado y límites conocidos
 

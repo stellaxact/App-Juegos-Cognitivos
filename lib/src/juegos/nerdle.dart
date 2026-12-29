@@ -61,11 +61,19 @@ class NerdleEstado extends State<NerdlePantalla> {
     super.dispose();
   }
 
-  void _preparar() {
+  /// [otra] sortea una ecuación nueva: repetir la misma tras verla (o tras
+  /// gastar intentos y pistas) regalaría el nivel.
+  void _preparar({bool otra = false}) {
+    progreso.inicio = DateTime.now();
+    final anterior = otra && widget.reto == null ? secreto : null;
     setState(() {
-      secreto = widget.reto?.ecuacion ??
-          ecuacionDelNivel(widget.nivel,
-              semilla: widget.aleatorio ? Random().nextInt(1 << 30) : null);
+      do {
+        secreto = widget.reto?.ecuacion ??
+            ecuacionDelNivel(widget.nivel,
+                semilla: widget.aleatorio || otra
+                    ? Random().nextInt(1 << 30)
+                    : null);
+      } while (secreto == anterior);
       maxIntentos =
           widget.reto != null ? 6 : intentosPorNivel(widget.nivel);
       intentos.clear();
@@ -187,7 +195,10 @@ class NerdleEstado extends State<NerdlePantalla> {
                   fontWeight: FontWeight.w800,
                   color: TemaApp.texto)),
           const SizedBox(height: 8),
-          Text(gano ? 'La ecuación era $secreto' : 'La ecuación era $secreto',
+          Text(
+              gano || widget.reto == null
+                  ? 'La ecuación era $secreto'
+                  : 'Repasa las pistas de color y vuelve a intentarlo.',
               textAlign: TextAlign.center),
           if (gano) ...[
             const SizedBox(height: 14),
@@ -197,7 +208,7 @@ class NerdleEstado extends State<NerdlePantalla> {
                     ? '+60 XP (1.ª vez)'
                     : widget.aleatorio
                         ? '+10 monedas'
-                        : '+50 XP',
+                        : '+${progreso.ultimaXp} XP',
                 TemaApp.oro),
           ],
           const SizedBox(height: 16),
@@ -227,7 +238,7 @@ class NerdleEstado extends State<NerdlePantalla> {
                 : FilledButton(
                     onPressed: () {
                       Navigator.pop(c);
-                      _preparar();
+                      _preparar(otra: true);
                     },
                     child: Text(gano ? 'Otra ecuación' : 'Reintentar'),
                   ),
@@ -441,7 +452,11 @@ class NerdleEstado extends State<NerdlePantalla> {
                               Wrap(spacing: 8, runSpacing: 8, children: [
                                 Boton('Pista', darPista,
                                     icono: Icons.lightbulb_outline),
-                                Boton('Reiniciar', _preparar,
+                                Boton(
+                                    'Reiniciar',
+                                    () => _preparar(
+                                        otra: intentos.isNotEmpty ||
+                                            _pistasDadas.isNotEmpty),
                                     icono: Icons.refresh_rounded),
                               ]),
                             ],
